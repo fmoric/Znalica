@@ -78,6 +78,10 @@
     fired directly (search guard deny; waiting check block on Stop and SubagentStop, hand-back deny once), not through a
     live turn. Still open after it: the Copilot CLI checks above, and in a fresh session `code-reviewer` lists exactly
     the five knowledge read tools.
+  - **The 0.328.0 re-delivery (2026-12-28) replaces the search guard's entry with a shared one, `guard_dispatch.ps1`,
+    and adds the shell-write guard.** In-session, 12 of 12 direct calls answered as expected. The Copilot CLI checks
+    above are still open, and now cover the new entry; so are, in a fresh Claude Code session, the bare `WAITING:` line,
+    one subagent's `start` and `stop` lines, and the five knowledge read tools.
 - [ ] **Ship a tested renderer with `/deliver-packet`, so a full re-scaffold does not improvise one.** *(T13. New
   2026-11-20. packet-owned.)* `/deliver-packet` is instruction-driven with no bundled runtime, so the 0.205.6
   re-delivery built its own renderer for the copy, assemble and comment-stripping rules. Rendering the 0.199.3 library
@@ -91,6 +95,9 @@
     0.205.6 first and comparing with the manifest's hashes caught three misses: a `description:` holding `"` was not
     quoted, the `Run: none` line came back, and an apostrophe alone was quoted when the delivery does not. `MCP-SETUP.md`
     was again patched by hand.
+  - **Shipped (seen at 0.328.0, 2026-12-28).** `/deliver-packet` now brings `render_copies.ps1` and `plan_update.ps1`,
+    which re-render the last delivery and compare it before writing: 97 of 97 plain copies matched. `MCP-SETUP.md` is
+    still edited by hand. Ready to close at the next triage.
 - [ ] **Say which review a re-delivery pull request gets.** *(T14. New 2026-11-20. packet-owned.)* `self_review`
   sends code to the code-reviewer agent, and `/deliver-packet` §4 does not say whether a re-delivery's packet text
   counts. PR #14 (0.205.6) merged with no review; its check was the byte-for-byte reproduction of 0.199.3 and the §4
@@ -127,6 +134,8 @@
   the main session, which rebuilt the results from the branch and the run logs.
   - **Fix direction:** one line in `.claude/agents/developer.md`: start no background command, and wait for any
     started one to end before reporting.
+  - **Delivered in 0.328.0 (2026-12-28).** `.claude/agents/developer.md` now says never to end a turn with its own work
+    still running. Not yet seen in a real run; close after one.
 - [ ] **Run the EditMode suite in CI.** *(T20. New 2026-11-21.)* The repository has no `.github/workflows`, so a local
   full run is the only full run a pull request gets (PRs #17 and #18 on 2026-11-21).
   - **Decisions first:** a Unity licence for CI (a secret in the repository), and which runner.
