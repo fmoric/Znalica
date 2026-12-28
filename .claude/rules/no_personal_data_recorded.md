@@ -28,12 +28,13 @@ notes or memory write counts as a commit. **This rule takes no override.**
 
 **Not in scope:** identities a collaboration record needs (a git author, an `@mention`, `CODEOWNERS`, a
 changelog attribution), invented values, a home a packet rule names for the data (its working copy only),
-already-published identity, and holding a value you may have in this conversation (`production_is_read_only` says
-what you may read). Do not lecture the user about
+already-published identity, holding a value you may have in this conversation (`production_is_read_only` says
+what you may read), and **a local conversion** the user asked for. Read the skill's *Local conversions* first: every condition must hold. Commit, push, notes, fixtures and
+printing stay refused. Do not lecture the user about
 what they pasted.
 
 **If it already landed, say so immediately and enumerate every destination** — file, log, commit, branch,
 remote, memory file, issue, attachment, knowledge base — and which of them you can undo yourself.
 
 **Where identifying values hide in an import, and the full exemptions: read
-`.claude/skills/no-personal-data-recorded/SKILL.md` (Copilot: `.github/skills/no-personal-data-recorded/SKILL.md`).**
+the `no-personal-data-recorded` skill.**

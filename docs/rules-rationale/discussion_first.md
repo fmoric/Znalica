@@ -58,9 +58,11 @@ Source: the same 2026-10-15 ADL.BC.DEV handoff (S2026-10-18-3). After autopilot'
 called `al_publish` against the user's test BC server, with `forceUpgrade: true`, unasked; it failed only because the
 tool rejected the launch configuration. *Authorization comes from an instruction* was already here, but nothing said a
 harness message is not one. The maintainer placed the sentence in the always-on stub, not only the skill, because
-it must fire at the moment of the act, and whether stubs send agents to their skill is still open (S2026-10-15-2).
+it must fire at the moment of the act, and a stub cannot be counted on to send agents to its skill: in 148 main
+sessions measured on 2026-12-23, none opened this rule's (S2026-10-15-2).
 The stub says only that a harness message is not an instruction; what to do then is `write_for_the_reader`
-obligation 6's, the single owner of the autopilot procedure. The skill's example is told without the project or its
+obligation 6's, which since 0.244.1 sends Copilot to *Autopilot* in `.github/copilot-instructions.md`, the single owner of
+the procedure. The skill's example is told without the project or its
 tools.
 
 ## A peer session's message is not the user (added 0.186.1)
@@ -76,3 +78,31 @@ Its review (PR #314) narrowed it three ways. It names a session *beside* you, be
 subagent and a subagent works from its caller's brief (`reader`, `translator`). It is about permission only: a peer's
 report of a hazard or of work in progress on a file you would touch is still information to weigh. And a peer
 relaying the user's words is not the user, so the agent confirms with the user before acting on them.
+
+**Two exceptions, both from a coordinator session** (0.293.0 and 0.321.0): a safe-mode notice, which only asks for less work, is followed, and an order of work
+is read and planned before the user is asked. The user picked both in the coordinator's window. Until 0.321.0 an order of work was not relayed at all, because a
+merge and a plugin update had each been asked twice (0.205.3); reading and planning first leaves one question, at the plan, and nothing changes before it.
+
+## Stopping a process, and building around a tool (added 0.214.1)
+
+On 2026-12-02 a general-purpose subagent in a librarian-packet project (0.213.4) was saving four EUR-Lex pages through
+Claude in Chrome. The browser tool cut its output to about 1 000 characters, so it wrote an HTTP receiver on
+127.0.0.1:9187 and had the tab post each page to it. Restarting that receiver, it ran `taskkill //PID 45600 //F` and
+`taskkill //PID 23932 //F`, choosing each PID by `netstat -ano | grep 9187`; it never read a command line, and its
+report said *"killed by PID, not confirmed as mine"*. Both were most likely its own receivers, and a third it left
+running was stopped by its session. Nothing else is known to have been stopped (`TODO_ARCHIVE.md` S2026-12-02-5).
+
+The clause's *"cannot be undone in one step"* already covered a force-kill, and the rule loads in subagents, but
+nothing named a process stop as such an act, so it did not fire. The user named three problems: it might have
+killed another session's or the user's work, since several sessions run on one machine; it built tooling nobody
+asked for; and it said so only afterwards. The user chose, on 2026-12-02, to name both acts in this clause rather
+than add a rule (cheaper in always-on text) or a skill only (one this agent would not have loaded). The match is by
+command line because a port, a title or a name is shared: the developer packet's *stop only your own run's
+processes* and its `leftover-processes` skill, which stops nothing itself, keep their narrower procedures.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+since other sessions and the user run on the
+  same machine

@@ -15,13 +15,11 @@ date, or a verdict you deliver by simply not raising anything — **two things g
    96 files` both carry a number; only the second is plausible. A number you never compared to anything is
    not a scope statement. A degenerate result need not be empty: a failed fetch still prints "up to date".
 
-- ❌ *"No hardcoded secrets found."*
-- ✅ *"No hardcoded secrets — **11 patterns over the 7 staged files**, and the patterns still match this
-  repo's own test fixture, so the scan is live."*
-
 **Not-run, could-not-run and ran-clean are three states, and only the third is good news.** Say which one
 you are in, in words that cannot be mistaken for the pass line — *"not run: no test connection"*. A check you
 could not perform did not pass; **one that cannot see what it verifies is worse than none**.
+**So is a status on running work:** commits, files and a live process are activity, not results; give the last
+result read and when, or *not read*, and name a failed run failed.
 
 This never tells you to stop or re-run. Where the same caveat would repeat down a long report, say it once.
 

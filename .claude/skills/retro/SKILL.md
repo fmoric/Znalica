@@ -22,6 +22,7 @@ for the transcript file. Note each place where the agent:
 - ignored, misread or contradicted an instruction it had;
 - ran a command in one form that failed, then in a form that worked — the spelling, a flag, the order of steps,
   a host or tool that is not reachable here;
+- did by hand, at least twice, work whose correct output a rule fully defines — a list, a count, an index, a conversion;
 - made a slow or expensive call (a huge output, a repeated search, a long-running command);
 - lacked information it needed and guessed, asked, or stopped.
 
@@ -38,6 +39,7 @@ it must remember:
 | **Navigation** | Finding the right file or fact took long | One pointer line where the agent already looks (`AGENTS.md`, a README, a skill) naming the file and when to open it |
 | **Instruction text** | An instruction was missed or misread, or says nothing the agent would not do anyway | Reword it to name the behaviour wanted; give a step a condition that says when it is done; delete a line that changes nothing; move a long procedure out of an always-loaded file into a skill it points to |
 | **Review standard** | A judgement call slipped through review — consistency, fit with surrounding code | A line in the project's review standard, read at review time rather than loaded every session |
+| **Script** | Such hand work will come back, a script can read its inputs, and someone will own it. Not a one-off, and not work that needs judgement | A script that exits non-zero on empty input and prints what it counted, with a check mode where its output is committed; the model writes only the part no rule defines. Promise no saving you did not measure |
 | **Tool economy** | A call was expensive for what it returned | A narrower command, a filter, a script that returns only the signal |
 | **Information access** | The agent lacked data a person could have given it | Read access to non-production logs, a sandbox service or the documentation — an MCP server, a log file, a saved query (never production: `production_is_read_only`) |
 
@@ -67,7 +69,8 @@ Candidates ranked by **cost of the failure** (a wrong result first, then lost ti
 - what it costs: the lines added to an always-loaded file, the check to maintain.
 
 State what you read — the session, its length, any part you skipped or knew only from a summary. Then ask
-which candidates to act on, as a question, recommending the top one. Applying a fix is new work the user starts;
+which candidates to act on, as a question, recommending the top one, with no *none* among several answers (`write_for_the_reader`
+obligation 6). Applying a fix is new work the user starts;
 this skill ends at the list. An answer the tool chose for the user — Copilot autopilot answers `ask_user` with a
 guess — is not that start: name the pick, start no fix (the list is this skill's end), and follow `write_for_the_reader` obligation 6's
 autopilot bullet.

@@ -19,7 +19,8 @@
 # A tree that may still be doing someone's work is listed apart and left out of the stop command: one with a command
 # line under a Claude Code session folder (Temp\claude\...), or with a live child outside the watched names - a
 # session's background job whose launching shell exited (2026-10-20: another project's live test run, listed as
-# leftover with a Stop-Process line that would have ended it). Always exits 0.
+# leftover with a Stop-Process line that would have ended it). So is a shell that runs watch_agent.sh, the packet's agent
+# watcher: it ends by itself at its budget, and its parent can go away while its session lives (0.301.0). Always exits 0.
 #
 # Source: the ai-agent-templates developer packet (packets/developer/hooks/search-guard/), search_guard option.
 # Tests: tests/test_search_guard.ps1 ([report] cases). Needs Windows PowerShell 5.1 or later. Keep this file ASCII.
@@ -61,6 +62,11 @@ function Add-WatchedNames([string[]]$Base, [string[]]$Extra) {
 }
 $Watched = Add-WatchedNames $Watched $Also
 $SessionFolder = '(?i)[\\/]Temp[\\/]claude[\\/]'
+# A shell started on the watcher script itself, or on a command that starts it (`-c`, `eval`, after `&&` or `;`); a search
+# that only names the file is not one. The script's path may hold spaces when it is quoted; what follows -c is a command, never a path.
+$WatcherFile = '(?:"(?:[^"]*[\\/])?watch_agent\.sh"|''(?:[^'']*[\\/])?watch_agent\.sh''|(?:[^\s"'']{0,400}[\\/])?watch_agent\.sh(?=["''\s]|$))'
+$ShellStart = '(?:[^\s"'']{0,400}[\\/])?(?:ba)?sh(?:\.exe)?(?:\s+(?!-[a-z]*c\s)--?[a-z]+(?:\s+pipefail)?)*\s+'
+$WatcherRun = '(?i)^\s*(?:"[^"]*"|\S+)(?:\s+(?!-[a-z]*c\s)--?[a-z]+(?:\s+pipefail)?)*\s+' + $WatcherFile + '|(?:\s-l?c\s+["'']?|\beval\s+["'']?|;\s*|&&\s*|\|\|\s*)' + $ShellStart + $WatcherFile
 
 # The classification, kept free of process calls so the tests can feed it any shape.
 #   $Candidates  - the watched processes: ProcessId, ParentProcessId, Name, CreationDate (+ what the report prints).
@@ -126,6 +132,9 @@ function Group-LeftoverTrees($Candidates, [hashtable]$ParentStart, [datetime]$Cu
             if (-not $cmd -and $allById.ContainsKey($id)) { $cmd = $allById[$id].CommandLine }
             if ($cmd -and $cmd -match $SessionFolder -and -not ($reasons -like 'runs from*')) {
                 $reasons.Add('runs from a Claude Code session folder (Temp\claude\...)')
+            }
+            if ($cmd -and $p.Name -in @('bash.exe', 'sh.exe') -and $cmd -match $WatcherRun -and -not ($reasons -like 'is an agent watcher*')) {
+                $reasons.Add('is an agent watcher (watch_agent.sh), which ends by itself at its budget')
             }
             if (-not $watchedMember -and $p.Name -notin $NotWork -and -not ($reasons -like 'has a working child*')) {
                 $reasons.Add(('has a working child: {0} (PID {1})' -f $p.Name, $id))

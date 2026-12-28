@@ -63,3 +63,11 @@ Passages cut from the rule body, verbatim:
 
 > A habit survives one author; a template survives everyone. Build the scope into the **shape** — a column, a
 > required suffix — rather than trusting each writer to remember.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+- ❌ *"No hardcoded secrets found."*
+- ✅ *"No hardcoded secrets — **11 patterns over the 7 staged files**, and the patterns still match this
+  repo's own test fixture, so the scan is live."*

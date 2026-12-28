@@ -15,6 +15,7 @@
 #   - Get-ChildItem (gci, dir, ls) with -Recurse (alias -s) or -Depth on a drive root, unless -Depth is 3 or less -
 #     or on a name under a drive root that is not a folder, which PowerShell then searches for from the root;
 #   - cmd's dir /s on a drive root or such a name (dir C:\x.dll /s), and where /r on a drive root.
+#   - python - or node - with nothing feeding its standard input (0.250.0, Claude Code only): see Test-GuardWaiting.
 # A cd earlier in the same command line counts (`cd / && find . -name x`). Everything else passes untouched, and
 # text that only mentions a search (echo "find / ...", a heredoc body, a commit message) is not a command.
 #
@@ -46,8 +47,20 @@ $MaxDriveDepth = 3
 
 # A command line that names none of these cannot start a search this guard judges, so it is not parsed at all.
 $SearchNames = [regex]'(?i)(^|[^\w.-])(find|ls|dir|vdir|du|e?grep|fgrep|rgrep|rg|where|gci|get-childitem|cmd|bash|sh|zsh|dash|ksh|wsl|powershell|pwsh|iex|invoke-expression|xargs)(\.exe)?($|[^\w-])'
+# Nor one that names no interpreter with a lone - after it (the waiting check below).
+$WaitNames = [regex]'(?i)(^|[^\w.-])(python[\d.]*|py|node|nodejs)(\.exe)?[''"]?[ \t]([^\r\n;&|]*[ \t])?-($|[\s;&|)''"])'
 $PosixSpecials = [char[]]@(' ', "`t", "`r", "`n", '\', "'", '"', '$', '`', '(', ')', ';', '&', '|', '<', '>', '#')
 $QuotedSpecials = [char[]]@('"', '\', '$', '`')
+# Looked up once per command: a long script fed to bash has thousands, and 1 ms each is seconds before the call runs.
+$ShellKeywords = [System.Collections.Hashtable]::new()
+foreach ($k in 'if', 'then', 'else', 'elif', 'fi', 'do', 'done', 'while', 'until', '!', '{', '}', 'case', 'esac', 'coproc') { $ShellKeywords[$k] = 1 }
+$WrapperNames = [System.Collections.Hashtable]::new()
+foreach ($k in 'sudo', 'doas', 'gsudo', 'timeout', 'nice', 'ionice', 'command', 'nohup', 'builtin', 'winpty', 'exec', 'time', 'chronic', 'stdbuf', 'env', 'xargs') { $WrapperNames[$k] = 1 }
+$PlainWords = [System.Collections.Hashtable]::new()   # first words seen to name a command no check judges
+# Every name Invoke-GuardSimple acts on in a posix shell; any other command ends there at once.
+$JudgedNames = [System.Collections.Hashtable]::new()
+foreach ($k in 'eval', 'cd', 'pushd', 'chdir', 'where', 'find', 'ls', 'dir', 'vdir', 'du', 'grep', 'egrep', 'fgrep', 'rgrep', 'rg', 'bash', 'sh', 'zsh', 'dash', 'ksh', 'cmd', 'powershell', 'pwsh', 'wsl') { $JudgedNames[$k] = 1 }
+$CommandNames = [System.Collections.Generic.Dictionary[string, string]]::new()   # word -> its command name
 $HeredocDelimiter = [regex]'\G([''"]?)([A-Za-z_][^\s;|&<>()''"\\]*)\1'   # a word, not the 2 of arithmetic 1<<2
 
 function New-GuardContext {
@@ -58,6 +71,8 @@ function New-GuardContext {
         Findings = [System.Collections.Generic.List[object]]::new()
         HomeDir  = ($h -replace '\\', '/')
         Depth    = 0
+        Unfed    = $false   # true: an interpreter that reads its program from standard input gets none
+        Waiting  = ''
     }
 }
 
@@ -448,6 +463,54 @@ function Test-GuardWhere($Ctx, [string[]]$A, [string]$Cwd) {
     }
 }
 
+# ---------------------------------------------------------------------------------------- waiting for input
+
+function Test-GuardUnfed([string]$Command, [bool]$PowerShell) {
+    # $true only when nothing in the command line can feed the interpreter. Anything unclear is $false, so the command
+    # passes: refusing a fed one blocks work, while missing a waiting one costs its time limit. Read from the whole line:
+    #   - a long line passes unread: a waiting command is short, and a program or data is not;
+    #   - /dev/null and NUL feed nothing: on Windows Python takes that device for a console and turns interactive;
+    #   - any other < (a heredoc, a here-string, a file), or a pipe before the last lone -, may feed it;
+    #   - so may whatever is defined here and fed later: a function, an array, a coproc, >( ), a PowerShell block;
+    #   - a case pattern is no command, and $'...' is not read the way bash reads it.
+    if ($Command.Length -gt 2000 -or -not $WaitNames.IsMatch($Command)) { return $false }
+    $t = [regex]::Replace($Command, '(?i)<\s*([''"]?)(/dev/null|nul)\1(?![\w./\\-])', ' ')
+    if ($t.IndexOf('<') -ge 0) { return $false }
+    if ($t -match '\(\s*\)|=\(|>\(|\$''|(^|[^\w-])(function|filter|coproc|case)\s') { return $false }
+    if ($PowerShell -and $t.IndexOf('{') -ge 0) { return $false }
+    $dash = [regex]::Matches($t, '(?<=\s)-(?=$|[\s;&|)''"])')
+    if ($dash.Count -eq 0) { return $false }
+    return (-not [regex]::IsMatch($t.Substring(0, $dash[$dash.Count - 1].Index), '(?<!\|)\|(?!\|)'))
+}
+
+function Test-GuardWaiting($Ctx, [string]$Name, [string[]]$A) {
+    # python - and node - read their program from standard input. With none, they wait until the tool's time limit, or
+    # loop on an error: on 2026-12-14 Python 3.14 wrote 43 MB in under two minutes that way.
+    if (-not $Ctx.Unfed -or $Ctx.Waiting) { return }
+    if ($Name -ceq 'uv' -and $A.Count -gt 1 -and $A[0] -ceq 'run') {
+        for ($i = 1; $i -lt $A.Count; $i++) {
+            $t = $A[$i]
+            if (@('--with', '-w', '--python', '-p', '--project', '--directory', '--env-file', '--extra', '--group', '--package') -ccontains $t) { $i++; continue }
+            if (@('-q', '--quiet', '--no-sync', '--frozen', '--locked', '--isolated', '--no-project', '--active', '--all-extras', '--offline', '--dev', '--no-dev') -ccontains $t) { continue }
+            $inner = Get-GuardCommandName $t
+            if ($inner -match '^python[\d.]*$') { Test-GuardWaiting $Ctx $inner (Get-GuardSlice $A ($i + 1)) }
+            return   # the program uv runs, or an option this list does not know
+        }
+        return
+    }
+    $python = $Name -match '^(python[\d.]*|py)$'
+    if (-not $python -and $Name -notmatch '^node(js)?$') { return }
+    for ($i = 0; $i -lt $A.Count; $i++) {
+        $t = $A[$i]
+        if ($t -ceq '-') { $Ctx.Waiting = "$Name -"; return }
+        if ($python) {
+            if ($t -ceq '-W' -or $t -ceq '-X') { $i++; continue }
+            if ($t -cmatch '^-([WX].+|[bBdEIOPqRsSuvx]+|[23](\.\d+)?(-\d+)?)$') { continue }
+        } elseif ($t -cmatch '^--(input-type=|no-warnings$|enable-source-maps$|experimental-|trace-|max-old-space-size=)') { continue }
+        return   # -c, -m, -e, a script file, or an option this list does not know
+    }
+}
+
 # ------------------------------------------------------------------------------------------- command lines
 
 function New-GuardTokenState {
@@ -591,9 +654,19 @@ function Get-GuardPosixCommands([string]$Text) {
     while ($i -lt $n) {
         $k = $T.IndexOfAny($PosixSpecials, $i)
         if ($k -lt 0) { Add-GuardText $st $T.Substring($i); break }
-        if ($k -gt $i) { Add-GuardText $st $T.Substring($i, $k - $i); $i = $k }
+        # Plain text and the space after it are most of any command line, so both are handled here without a function call.
+        # Pass the piece, never $T: on PowerShell 7, Append($T, $i, $len) on a 2 MB text took about 90 times as long as
+        # Append of the substring (200 calls, 0.252.0); on 5.1 the two were close.
+        if ($k -gt $i) { $null = $st.Sb.Append($T.Substring($i, $k - $i)); $st.InWord = $true; $i = $k }
         $c = $T[$i]
-        if ($c -eq ' ' -or $c -eq "`t" -or $c -eq "`r") { Complete-GuardWord $st; $i++; continue }
+        if ($c -eq ' ' -or $c -eq "`t" -or $c -eq "`r") {
+            if ($st.InWord) {
+                if ($st.SkipNext) { $st.SkipNext = $false } else { $st.Words.Add($st.Sb.ToString()) }
+                $null = $st.Sb.Clear()
+                $st.InWord = $false
+            }
+            $i++; continue
+        }
         if ($c -eq "`n") {
             Complete-GuardCommand $st
             $i++
@@ -814,17 +887,21 @@ function Get-GuardPowerShellCommands([string]$Text) {
 # ---------------------------------------------------------------------------------------------- dispatch
 
 function Get-GuardCommandName([string]$W) {
+    $known = $null
+    if ($CommandNames.TryGetValue($W, [ref]$known)) { return $known }
     $b = $W.Trim('(', ')', '@', '{', '}')
     $k = [Math]::Max($b.LastIndexOf('/'), $b.LastIndexOf('\'))
     if ($k -ge 0) { $b = $b.Substring($k + 1) }
     $b = $b.ToLowerInvariant()
     if ($b -match '^(.+)\.(exe|com)$') { $b = $Matches[1] }
+    $CommandNames[$W] = $b
     return $b
 }
 
 function Skip-GuardWrapper([string[]]$W, [int]$I) {
     # When $W[$I] runs the rest of the line as a command (timeout 60 find ...), the index of that command; else -1.
     $name = Get-GuardCommandName $W[$I]
+    if (-not $WrapperNames.ContainsKey($name)) { return -1 }
     $n = $W.Count; $j = $I + 1
     if (@('sudo', 'doas', 'gsudo') -ccontains $name) {
         while ($j -lt $n -and $W[$j].StartsWith('-')) { if ($W[$j] -cmatch '^-[ugCDhprtTU]$') { $j++ }; $j++ }
@@ -975,9 +1052,9 @@ function Invoke-GuardSimple($Ctx, [string[]]$W, [string]$Shell, [string]$Cwd) {
     # `dir` is Get-ChildItem in PowerShell and cmd's dir in cmd. Returns the working directory after it.
     $i = 0; $n = $W.Count
     if ($Shell -eq 'posix') {
-        $keywords = @('if', 'then', 'else', 'elif', 'fi', 'do', 'done', 'while', 'until', '!', '{', '}', 'case', 'esac', 'coproc')
-        while ($i -lt $n -and ($W[$i] -cmatch '^[A-Za-z_][A-Za-z0-9_]*=' -or $keywords -ccontains $W[$i])) { $i++ }
+        while ($i -lt $n -and ($W[$i] -cmatch '^[A-Za-z_][A-Za-z0-9_]*=' -or $ShellKeywords.ContainsKey($W[$i]))) { $i++ }
         while ($i -lt $n) {
+            if (-not $WrapperNames.ContainsKey((Get-GuardCommandName $W[$i]))) { break }
             $k = Skip-GuardWrapper $W $i
             if ($k -lt 0) { break }
             $i = $k
@@ -986,6 +1063,10 @@ function Invoke-GuardSimple($Ctx, [string[]]$W, [string]$Shell, [string]$Cwd) {
     if ($i -ge $n) { return $Cwd }
     $raw = $W[$i]
     $name = Get-GuardCommandName $raw
+    if ($Shell -eq 'posix' -and -not $JudgedNames.ContainsKey($name) -and -not $Ctx.Unfed) {
+        if ($i -eq 0) { $PlainWords[$raw] = 1 }
+        return $Cwd
+    }
     $A = Get-GuardSlice $W ($i + 1)
 
     if ($Shell -eq 'posix' -and $name -ceq 'eval') {
@@ -1021,6 +1102,7 @@ function Invoke-GuardSimple($Ctx, [string[]]$W, [string]$Shell, [string]$Cwd) {
         if ($name -ceq 'dir') { Test-GuardCmdDir $Ctx $A $Cwd; return $Cwd }
         if ($name -ceq 'find' -and -not (Test-GuardGnuFind $raw $A)) { return $Cwd }
     }
+    Test-GuardWaiting $Ctx $name $A
     if ($name -ceq 'where') { Test-GuardWhere $Ctx $A $Cwd; return $Cwd }
     if ($name -ceq 'find') { Test-GuardFind $Ctx $A $Cwd; return $Cwd }
     if (@('ls', 'dir', 'vdir') -ccontains $name) { Test-GuardLs $Ctx $name $A $Cwd; return $Cwd }
@@ -1043,6 +1125,7 @@ function Invoke-GuardText($Ctx, [string]$Text, [string]$Shell, [string]$Cwd) {
         else { $cmds = Get-GuardPosixCommands $Text }
         $saved = [System.Collections.Generic.Stack[object]]::new()
         foreach ($w in $cmds) {
+            if ($Shell -eq 'posix' -and -not $Ctx.Unfed -and $PlainWords.ContainsKey($w[0])) { continue }
             if ($w.Count -eq 1 -and $w[0] -ceq $GuardSubshellIn) { $saved.Push($Cwd); continue }
             if ($w.Count -eq 1 -and $w[0] -ceq $GuardSubshellOut) { if ($saved.Count -gt 0) { $Cwd = $saved.Pop() }; continue }
             $Cwd = Invoke-GuardSimple $Ctx $w $Shell $Cwd
@@ -1111,6 +1194,12 @@ function Format-GuardReason($Findings) {
         'from a bounded search means not in that folder, not that the file does not exist.')
 }
 
+function Format-GuardWaitingReason([string]$What) {
+    return ("Blocked by the search guard: '$What' reads its program from standard input, and nothing in this command " +
+        'feeds it, so it waits until the time limit or fills the output with errors. Give it the program: a heredoc ' +
+        "($What <<'EOF' ... EOF), a pipe, or a saved script file. /dev/null is no program.")
+}
+
 function Format-GuardAnswer([bool]$Copilot, [string]$Decision, [string]$Reason) {
     if ($Copilot) {
         return (ConvertTo-Json -Compress -InputObject ([ordered]@{ permissionDecision = $Decision; permissionDecisionReason = $Reason }))
@@ -1124,13 +1213,19 @@ function Invoke-SearchGuard([string]$Raw) {
     # flow). The tests call this directly.
     $p = Get-GuardPayload $Raw
     if ($null -eq $p -or [string]::IsNullOrWhiteSpace($p.Command)) { return '' }
-    if (-not $SearchNames.IsMatch($p.Command)) { return '' }
+    # Copilot CLI can send input to a running shell later, so only Claude Code's commands get the waiting check.
+    $unfed = (-not $p.Copilot) -and (Test-GuardUnfed $p.Command ($p.Shells -contains 'powershell'))
+    if (-not $unfed -and -not $SearchNames.IsMatch($p.Command)) { return '' }
     $ctx = New-GuardContext
+    $ctx.Unfed = $unfed
     if ($p.Cwd -match '^/') { $cwd = ConvertTo-PosixGuardPath $p.Cwd $null $ctx }
     else { $cwd = ConvertTo-WindowsGuardPath $p.Cwd $null $ctx }
     foreach ($shell in $p.Shells) { $null = Invoke-GuardText $ctx $p.Command $shell $cwd }
-    if ($ctx.Findings.Count -eq 0) { return '' }
-    return (Format-GuardAnswer $p.Copilot 'deny' (Format-GuardReason $ctx.Findings))
+    $reasons = @()
+    if ($ctx.Findings.Count -gt 0) { $reasons += Format-GuardReason $ctx.Findings }
+    if ($ctx.Waiting) { $reasons += Format-GuardWaitingReason $ctx.Waiting }
+    if ($reasons.Count -eq 0) { return '' }
+    return (Format-GuardAnswer $p.Copilot 'deny' ($reasons -join ' '))
 }
 
 function Get-GuardCrashProbe([string]$Raw) {

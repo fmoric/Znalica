@@ -84,7 +84,7 @@ cause is one. `trace_before_you_claim` has the same *state it as a condition* mo
 fired, because the claim was never written as a claim: an imperative (*"restart elevated"*) carries its cause
 unspoken. This rule names that moment. `no_fabrication`'s pushback clause (*"when the user says how their system
 behaves and your trace says otherwise, your trace is the claim in doubt"*) still covers what happens after the
-user objects. `agent_handoff` still governs how the hand-off ends (stop, and wait). This rule governs whether
+user objects. The hand-off stop (`write_for_the_reader` obligation 5, formerly `agent_handoff`) still governs how the hand-off ends (stop, and wait). This rule governs whether
 the step should be handed over at all, and with what cause.
 
 ## Source — an answer that says a fact is unknown (0.166.0)
@@ -98,6 +98,23 @@ because the reply was neither a question nor a fix.
 The two rules split the work: `no_fabrication` says the failed command is a claim about the command, not the fact;
 this rule's third trigger says where to look before declaring the fact unknown. The procedure — this project's
 transcripts and memory, never another project's — is in the skill, so the always-on text stays one paragraph.
+
+**Extended at 0.218.0 to claims about work.** In the Knowledge-Documentation project (`librarian` 0.213.4,
+2026-12-03) a report called 8 research requests "not answerable from here" ("needs a live system", "no source").
+A two-minute check then found an installed compiler and container tooling that reach parts of them, and a sibling
+repository that may hold the missing source. The trigger had not fired: the claim was about what the machine can do, not a fact after a failed
+lookup. The rule's third trigger now names that claim, and the skill's section adds where to look: installed
+tools, container tooling, sibling repositories (their source and docs, read only after asking the user).
+
+## Source — steps handed to the user (0.261.0)
+
+In BE-terna Retail (2026-12-15) a session handed its user a company setup in a test sandbox, on a three-week-old memory
+note that the browser tool could not upload a file; the upload tool was never loaded, and most steps needed no upload.
+No trigger fired: the hand-over was written as instructions (*"these steps are yours"*), with no *"I can't"* in it. The
+fourth trigger fires on the hand-over itself. It yields to `discussion_first` (a step that leaves the machine is offered
+and asked, never tried unasked: a solver check of the first draft found the two could not both hold) and to steps that
+are the user's by rule or decision. The same report's second half went to `violation_response`: a *"why didn't you…?"*
+about work no rule kept from the agent is a found violation, and a decline a rule required is answered with the rule.
 
 ## Field notes moved from the rule body
 

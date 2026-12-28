@@ -78,14 +78,16 @@ state why you can't). §2a's working-tree caveat applies to the test run too.
   again. Record what ran and what it covered.
 - **This is not the full-suite gate.** Where `AGENTS.md` says which suite run gates a pull request, that
   run is its; this step asks only for the tests the staged code needs.
-- **`n/a` only when the diff stages no source code.** "No test covers it" is a finding, not a reason the
+- **`n/a` only when the diff stages no source code and no other file that a test or the build reads** (a specification a test
+  parses, the CI workflow file; `docs/process/PR_GATES_PRECHECK.md`, first bullet). For such a file, run the tests that read it; none can run here → **not run**, naming what will (CI, for its own workflow file). "No test covers it" is a finding, not a reason the
   check does not apply: staged code that no test covers is ❌, naming the files.
 - **Code staged and the project has no test command or procedure** → **not run**, saying so. The user
   decides.
 
 ## 2a. Configured linters
 
-For staged code, follow `check-project-linters` in **check mode** — report, fix nothing — to find the
+For staged code, follow `check-project-linters` (`.claude/skills/check-project-linters/SKILL.md`; Copilot:
+`.github/skills/check-project-linters/SKILL.md`) in **check mode** — report, fix nothing — to find the
 project's own non-fixing checks. Reuse an existing run from this session **only if it covered the
 same staged code with the same config**;
 otherwise run the applicable checks and report the diagnostics. A configured analyzer that was not
@@ -114,7 +116,7 @@ Report a status for each row **and what stands behind it**. Four statuses, and t
 same thing:
 
 - **✅ / ❌** — the check ran on this diff.
-- **`n/a`** — the check has nothing to act on in this diff: a docs-only change has no tests to run and
+- **`n/a`** — the check has nothing to act on in this diff: a docs-only change that no test reads has no tests to run and
   nothing to build. Ordinary, and it **must not block** — a gate that fires on every docs commit is a gate
   that gets ignored, and being ignored is how the unearned ✅ comes back.
 - **`not run`** — the check applies and did not run: a build or test command exists and failed to start,

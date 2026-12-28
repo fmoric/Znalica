@@ -17,6 +17,12 @@ CLI uses `<server>/*`. Check the delivered agent definition's frontmatter `tools
 withheld deliberately; report an answer limitation if needed, **not** an installation failure. A main
 session has no agent definition and receives all enabled servers.
 
+**A granted `mcp__plugin_*` tool that is absent is a plugin this person has not installed** (Reasonwright's
+`check_rules`, listed on the agents that analyse requirements since 0.262.0, and `list_rule_variables`, on the same five since 0.315.0; Repo-Atlas's `find_repo`, `list_repos` and
+`check_unsaved_work`, on every agent since 0.265.0; Recallwright's `recall`, `due`, `status` and `report_use`, on the
+same agents since 0.286.0): not a server, not in `.mcp.json`, and not
+a fault of this machine or the delivery. Say the tool is unavailable and carry on without it.
+
 Only for a granted-but-absent server, compare the committed `.mcp.json`. If it has **no entry**, this is a
 personal server: investigate the user's own MCP configuration, not a supposed defect in the repository.
 Do not expose tokens or other credential values while checking configuration or environment variables.
@@ -29,13 +35,14 @@ Different failures look alike from inside a session; the remedies do not:
 
 | Class | Causes | Scope | Whose fix |
 |---|---|---|---|
-| **A — setup gap** | missing binary, dead endpoint, unset `${VAR}` | usually one entry per cause; several may fail separately | that machine |
+| **A — setup gap** | missing binary, dead endpoint, unset `${VAR}`, Copilot's command sandbox | usually one entry per cause; several may fail separately | that machine |
 | **B — Copilot discards the workspace file** | untrusted folder, or `${VAR}` in a server `url` (Copilot CLI before 1.0.89) | **every** server the committed file declares | routing decision or that user's `trustedFolders` |
 | **C — cross-tool schema defect** | `"type": "local"` in shared config | that entry on Claude Code | the repository |
 
 **Count entries in the committed file, not servers visible in your tools.** Personal servers can still be
 loaded when every workspace server is gone. **Every** declared server absent on Copilot **and the same repo
-working under Claude** points to B; both halves matter. Two uninstalled binaries in a two-server file also
+working under Claude** points to B; both halves matter. **First ask whether Copilot's command sandbox is on** (`/sandbox`): it
+gives the same picture when every declared server is one it stops, and that is A. Two uninstalled binaries in a two-server file also
 look like "everything missing" without the cross-tool check. If that check is unavailable, do not assert B.
 If **some but not all** entries are absent, examine **each** absent entry; on Claude, `"type": "local"`
 points to C, while an ordinary entry may have an A cause that must still be checked. Do not diagnose from
@@ -54,17 +61,32 @@ so check for a project launcher before telling the user to export a value manual
 the `.env` file). **Not established:** whether an unset `${VAR}` in stdio `env` or HTTP `headers` behaves
 the same way. Report which cause you confirmed; only a **missing binary** warrants "install it."
 
+**Copilot CLI with its command sandbox on** (off by default; on through `/sandbox enable`, `--sandbox` or an organization's
+policy) also starts local servers inside the sandbox; remote ones never. A server that reads or writes outside the allowed
+folders fails there, though the same command works in a terminal. Copilot's startup line counts the failed servers and may cut the
+names; `/mcp` lists them. Measured on Windows (2026-12-25, 1.0.129): `serena`, installed with `uv tool install`, failed until the folders below were allowed (*"uv
+trampoline failed to canonicalize script path"*); `nab-al-tools`, `graphify` and the AL server started; another `uvx` server timed out in
+some runs while it installed its packages. The user's choices, narrowest first:
+
+- **Allow the folders the server needs.** For `serena` three were enough, given with `--add-dir` for one session: `%APPDATA%\uv`,
+  `~/.local/bin` and `~/.serena`. To keep them: `sandbox.userPolicy.filesystem.readwritePaths` in Copilot's own `settings.json`
+  (not tried here). Commands in the sandbox can then change those folders too.
+- **Run all local servers outside the sandbox:** `sandbox.sandboxMcpServers` set to false (not tried here).
+- **A session without the sandbox.** Where an organization's policy requires it, its administrator decides.
+
 ## B — Copilot discards the whole workspace file
 
 Fingerprint: **all** committed servers absent on Copilot while the same repository works in Claude.
 Neither cause is fixed by installing a server:
 
 1. **Check folder trust first.** Copilot loads workspace `.mcp.json` only for a folder in
-   `trustedFolders` in `~/.copilot/config.json` (or when a prompt-mode opt-in environment variable is
-   set). Read that file as text: it is JSONC (comments allowed), so `jq` or a strict JSON parser fails on
+   `trustedFolders` in `~/.copilot/config.json`, in a session trusted for itself (the trust prompt's
+   this-session answer, or `--trust-folder` on a `-p` run), or when a prompt-mode opt-in environment variable is
+   set. Read that file as text: it is JSONC (comments allowed), so `jq` or a strict JSON parser fails on
    a healthy file. If untrusted, seek authorization to add the path and re-check; a `url` problem can coexist.
-   **Adding it:** the user can start `copilot` in that folder and accept its trust prompt (whether that
-   persists the entry is unmeasured here). For a hand edit, back the file up first and write each `\` in the
+   **Adding it:** the user can start `copilot` in that folder and accept its trust prompt: *"Yes, and remember
+   this folder"* records it; the this-session answer loads the servers for that session and records nothing
+   (measured 2026-12-21, Copilot CLI 1.0.128). For a hand edit, back the file up first and write each `\` in the
    path as `\\`; never insert it with `sed` or another text substitution — one such insert collapsed the
    escaping and broke the file (2026-11-11). Re-read `trustedFolders` afterwards; to confirm the servers load,
    use a live Copilot session's tools, not a listing — on 1.0.105 `copilot mcp list` can omit a loaded workspace
@@ -95,8 +117,10 @@ not a missing install. A shared stdio entry uses `command` + `args` without this
 tool-specific options in personal config (`~/.copilot/mcp-config.json` or `claude mcp add --scope user|local`).
 One exception is delivered on purpose: `"alwaysLoad": true`, a Claude Code key Copilot CLI 1.0.90 was measured
 to load unchanged. It is not this defect; do not remove it as a fix.
-**Not established:** whether Copilot accepts `"type": "stdio"`, or whether Claude *honours* (rather than
-just tolerates) `tools` / `timeout`. Only `"type": "local"` was measured fatal.
+`"type": "stdio"` is not this defect either: both tools start such a server (measured 2026-12-22, Copilot CLI 1.0.129 and
+Claude Code 2.1.355; older Copilot versions were not run).
+**Not established:** whether Claude *honours* (rather than just tolerates) `tools` / `timeout`. Only `"type": "local"` was
+measured fatal.
 
 ## Report before recommending action
 

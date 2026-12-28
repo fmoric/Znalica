@@ -1,6 +1,6 @@
 ---
 name: estimate-effort
-description: Use for an effort estimate in hours, a quote or a procjena for a ticket.
+description: Use for an effort estimate, a quote or a procjena for a ticket, migration or offer.
 ---
 
 # Estimate Developer Effort
@@ -24,6 +24,18 @@ after, as the `knowledge-before-framework-code` skill describes, and name what y
 If you size without that reading, say so on the figure itself — **"before code read"** — and name what you did
 not read. Never let that figure stand as the estimate once the code has been read.
 
+**A sizing across many objects gets no before-code-read figure** (0.207.3). **Hours exist only for objects that were
+read.** An object nobody read is a line **"Open — not read"** with no hours, and nothing puts hours on it: not
+object counts times rates, not an average, not a sample's rates, however well calibrated, since a sample reads the
+sample and not the rest. The only total is the total of the lines read, and it says so: *"N of M objects read: X h
+for those; the other M − N not read, size unknown"*. **Wherever the figure is written** (a reply, a commit message,
+a pull request title or body, a document's headline) that read count is in the same line, and a title with no room
+for it carries no figure. For a migration or an upgrade, each object first answers whether it is still needed: what
+the target's standard features or its localisation already cover gets no hours (*Standard features and existing code
+first*, above), and so does what is no longer used, but only on evidence you name (usage data, the client's word,
+the standard feature you checked). An object whose need is not established is Open, not zero, and one judged covered
+by a standard feature counts as read in *N of M* only once it was read.
+
 ## 2 — List the artifacts first
 
 Before any hours, list what will be built, one line per artifact: a field, a key, a procedure, a page column,
@@ -31,7 +43,7 @@ an event subscriber, a test step. **Each line names the spec point it serves** �
 technical spec, or, where there is no spec, the sentence of the ticket that asks for it.
 
 - **No line without a spec point.** Work a spec point cannot work without — a backfill so existing records
-  pass a new mandatory field — is a line under that point. A backfill, migration or clean-up nothing in the
+  pass a new mandatory field — is a line under that point. A backfill, data migration or clean-up nothing in the
   spec needs is not in the estimate, and is not raised as a question either (§3).
 - **No line for work the code or design makes unnecessary** — no translations when no target-language file
   exists, no clearing of a value the design computes live.
@@ -52,8 +64,9 @@ technical spec, or, where there is no spec, the sentence of the ticket that asks
 
 ## 4 — Your figure, not one you were handed
 
-A figure in the request, in an earlier message or in another agent's output is not evidence. You may compare
-your result against it and say why they differ; never adopt it, and never "confirm" it without sizing.
+A figure or a rate table in the request, in an earlier message, a script or another agent's output is not
+evidence. You may compare your result against it and say why they differ; never adopt it, and never "confirm" it
+without sizing.
 
 **Never put a figure in a prompt you delegate** to another agent — not "current estimate N h, confirm or
 correct". Hand over the spec and let the work be sized.
@@ -73,9 +86,11 @@ Work that is not billed stays out of the total; name it once below the table if 
   to what that artifact needs, or, if it really covers several, split it and size each.
 - **A bundled line** (the developer's own testing, a deployment) **names what it contains** — e.g. "phone and
   camera run, two-user test under the debugger".
-- Every line still names its spec point, and every add-on line names the spec option it prices.
+- Every line still names its spec point, and every add-on line names the spec option it prices. An *Open — not
+  read* line (§1) is exempt from both checks: it carries no hours, and its spec point is found when it is read.
 
-Report the table (artifact · spec point · hours), any add-on lines, the phase totals, and what you read.
+Report what you read first (with any Open lines, *N of M read*), then the table (artifact · spec point · hours),
+any add-on lines and the phase totals. With an Open line, each phase total says it covers only the lines read.
 
 ## When the figure changes
 
@@ -85,4 +100,4 @@ Report the table (artifact · spec point · hours), any add-on lines, the phase 
   only where the recompute finds an error in it — name the error, and correct it. Never shave the total: the
   challenge itself moves nothing, only a named error does.
 - **A new fact arrives** (a field turns out to exist, the scope changes) → re-size the lines it touches, as
-  many times as facts arrive.
+  many times as facts arrive. An *Open — not read* line gets hours only when its object is read.

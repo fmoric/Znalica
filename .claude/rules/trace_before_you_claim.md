@@ -20,8 +20,13 @@ does, are traced the same way**, whoever owns the code on the path.
   read it, the conclusion stays conditional on it (*"on Version 1.0 the cause is X; Version 2.0 is not traced"*).
 - **What rests on a conditional or a hypothesis waits:** run the check that would settle it, or offer it if you
   cannot, not the design or options, unless the user asks for them anyway, and then say what they rest on.
+- **Where a root cause, design, options or an assurance that a plan works turn on how a library, platform, API, format
+  or regulation behaves (not the project's own code or plain language syntax), its source at `file:line` is not
+  enough:** it shows what the code does, not what is intended. Look it up before you propose
+  (`knowledge_before_framework_code`) and name the curated source you read, or say *silent*, *unreachable* (both tagged
+  `unverified`; for a step read in source neither makes it wait) or *not searched* (a hypothesis, so it waits).
 - **Reading only the procedure that holds the defect is not a trace.** Start where the user or the system starts
-  and follow every lookup, filter and gate to the claimed effect — the step that decides it is often earlier.
+  and follow every lookup, filter and gate to the claimed effect.
 - **A finding you set aside as "separate" is re-tested:** is it on this path?
 - **Keep the exact case:** *"has a row X"* and *"has only a row X"* are different claims.
 - **A described fix is traced as if made:** another step with the same fault means the fix needs both.
@@ -32,4 +37,4 @@ Not in scope: a commitment that claims no cause or effect (what we will build), 
 hypothesis labelled as one, with what would confirm it, and text that stays in the team and brings the user no new
 conclusion to act on — a status report, a PR description, an internal note.
 
-Full procedure and a worked example: `.claude/skills/trace-before-you-claim/SKILL.md` (Copilot: `.github/skills/trace-before-you-claim/SKILL.md`).
+Full procedure and a worked example: the `trace-before-you-claim` skill.

@@ -35,5 +35,5 @@ registering is not installing.
 A genuinely first-time install of something absent, with no other live consumer found, needs no answer — steps
 1–3 still apply.
 
-**Read `.claude/skills/external-tool-state-change/SKILL.md` (Copilot: `.github/skills/external-tool-state-change/SKILL.md`)** for what does not fire
+**Read the `external-tool-state-change` skill** for what does not fire
 and the limits of each exemption. **No exemption covers a production-signalled target** — `production_is_read_only` governs that write.

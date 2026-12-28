@@ -5,12 +5,8 @@ paths:
 
 # Security Rules
 
-## Security
-
-- Sensitive or privileged methods start with a **permission check** (RBAC) before doing any work.
-- Use **parameterized queries** for all database access — never concatenate user input into a query string.
-- **Log** security-relevant operations (authentication, authorization, permission changes, sensitive data
-  access) at an appropriate level.
+**In code you write:** validate external input, parameterize queries, check permission before a sensitive operation, and log
+security-relevant ones.
 
 ## Credentials in the conversation
 
@@ -28,7 +24,5 @@ connection string that holds one. An invented or placeholder value is not one.
 
 ## Before committing
 
-Follow the `pre-commit` skill on the staged changes: invoke it, or where you cannot, read
-`.claude/skills/pre-commit/SKILL.md` (Copilot: `.github/skills/pre-commit/SKILL.md`) and do what it says.
-It is the one definition of the commit checks; this rule lists none. Committing without it is the
-exception: when you do, say the checks were not run, and why.
+Follow the `pre-commit` skill on the staged changes: invoke it, or where you cannot, read its `SKILL.md` and
+do what it says. Committing without it is the exception: when you do, say the checks were not run, and why.

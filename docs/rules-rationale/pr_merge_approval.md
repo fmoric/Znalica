@@ -139,3 +139,30 @@ work, and the landing waits for a later instruction, because the user has not se
 neighbours were settled with it: a message that tells the agent to land after the change is an instruction for
 both, and a plain yes to the agent's own question or offer to land is an instruction to land, as *"go ahead"*
 already was.
+
+## One request, one pull request (0.219.0)
+
+Field report: the Knowledge-Documentation project (`librarian` 0.213.4), work-monitor report of 2026-12-03,
+relayed by the coordinator session. From 11:40 to 12:40 most of the time went to waiting and asking, not to work:
+each research article got its own pull request, its own push question and its own merge question, and the user
+objected. The consent rules were right to ask; what no packet text said was to make fewer acts that need asking.
+Only the developer `architect` agent grouped steps into pull requests. The session fixed it for itself with a
+local memory; the skill section *One request, one pull request* gives every project the same fix, and the rule
+carries one trigger sentence so it is read when the branch is planned, not after.
+
+The section must decide:
+- **Forbid:** one pull request per article when the articles belong to one request.
+- **Allow:** a separate pull request the user asked for, or one for a piece that is large or needs its own review.
+- **Still forbid:** reading the batching itself as authorization: a push yes covering a later push to the same
+  branch (after an early look, or a review fix to the open pull request), or covering the next bundle.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+**Without pull requests this gate matters more, not less.**
+
+Your own *"yes, merge"* is your half of
+   the exchange, not theirs
+
+landing approved work is not authoring it, so

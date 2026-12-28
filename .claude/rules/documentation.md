@@ -7,25 +7,13 @@ paths:
 
 ## Where docs live
 
-**This governs where documentation *you* write goes. It is not an audit of what is already on disk.**
+For documentation *you* write; not an audit of what is already on disk. Technical documentation goes in `docs/`, user
+manuals in `docs/manuals/`, and nothing **new** in the project root (except `README.md`).
 
-- Technical documentation you write belongs in `docs/`.
-- User manuals belong in `docs/manuals/`.
-- Don't add **new** documentation to the project root (except `README.md`).
-
-**A root file that something DEPENDS ON being there is not yours to relocate**, and updating or regenerating
-one in place is not "creating documentation in the root" — other instructions and tooling read it from that
-fixed path. Example: `MCP-SETUP.md`, which the `mcp-server-setup` skill reads at the root; moving it silently
-disables that skill.
-
-**Presence is not permission.** A root document nothing points at — even one an earlier session put there —
-gets no protection from having survived.
-
-**Test — ask what breaks if the file moves.** If something does, leave it; if nothing does, and you are
-creating or tidying, it goes in `docs/`. `MCP-SETUP.md` is an illustration, not a list.
+**For a root file, ask what breaks if it moves.** Something does (other instructions or tooling read it from that path)
+→ leave it there; updating or regenerating it in place is fine. Nothing does, and you are creating or tidying → it
+goes in `docs/`, even if an earlier session put it in the root.
 
 ## Keeping docs correct
 
-- Update docstrings, comments, and type hints for changed code.
-- Keep docs consistent with the implementation: update docs, comments, and examples in the **same** pass as
-  the change (tests: the testing rule).
+Update docs, docstrings, comments, type hints and examples in the **same** pass as the change (tests: the testing rule).

@@ -63,3 +63,20 @@ BcContainerHelper folders, artifact caches), so an agent looks up before it sear
 
 Why `find /` on Git Bash is dangerous, cut from the always-on rule: it can run for hours after its shell is gone,
 holding a handle for every registry key it visits under `/proc/registry`.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+It is Git's install folder plus `/proc/registry`, the whole
+  Windows registry. … `find /` never reaches your files.
+
+
+## Moved out of the rule in 0.310.0
+
+Verbatim, to make room in the always-loaded text (`TODO.md` M4). The full commands; the rule keeps their names:
+
+- **Ask the system before you search it.**
+  - A PowerShell command or script: `(Get-Command <name>).Source`.
+  - A module: `(Get-Module -ListAvailable <name>).ModuleBase`.
+  - A NuGet assembly: `%USERPROFILE%\.nuget\packages\<id-lowercase>`.

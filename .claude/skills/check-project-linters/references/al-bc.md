@@ -18,7 +18,9 @@ not use the AL MCP compiler to lint C/AL / NAV object files.
 - `app.json`, `AppSourceCop.json`, and a ruleset file **alone** do not prove
   analyzer activation. **ALOps** supplies CI pipeline tasks, not a code analyzer.
   **ALCops** is a distinct custom analyzer: count it only if this project actually
-  configures its DLL. Do not enable a cop this project did not select.
+  configures its DLL. Do not enable a cop this project did not select, with one exception: for an app whose folder
+  holds `AppSourceCop.json`, `al-verify`'s `references/appsource.md` names `${AppSourceCop}` and, as a last
+  resort, runs its DLL directly.
 
 ## Prove the check ran, not merely that it found nothing
 

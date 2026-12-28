@@ -133,3 +133,17 @@ where that server's tools were live and working.
 
 > This is the case where *"check your own tool list"* tells you
 > something is wrong and cannot tell you why.
+
+
+## Moved out of the rule in 0.310.0
+
+Verbatim, to make room in the always-loaded text (`TODO.md` M4). The `diagnose-mcp` skill, `task_assessment` and `external_tool_state_change` say the same:
+
+A status panel saying "No MCP servers configured" is not evidence if tools are live. Committed `.mcp.json` **declares**
+servers; it does not **install** them.
+
+Quietly substituting `grep` for absent symbol tools is a breach; choosing text search while those tools *were* loaded is not
+this case (`task_assessment` still tags answer limits).
+
+Reporting a remedy is not performing it: `external_tool_state_change` governs installs, personal config and other
+shared-state changes.

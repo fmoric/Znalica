@@ -7,8 +7,8 @@ description: Use when a session has grown long or its context is filling — bef
 
 Every turn re-sends the whole conversation, so a long session costs more per turn, and recall degrades
 gradually as the window fills — Anthropic describes *"a performance gradient rather than a hard cliff"*.
-Neither tool compacts early on its own: Claude Code waits until about 967K tokens on a 1M-window model,
-Copilot CLI until 95 % of its limit. **Decide at task boundaries, not at a token number.** "Compact at
+Claude Code compacts on its own at about 400K tokens on most current 1M-window models (since 2.1.334;
+`/autocompact` changes it), Copilot CLI at 95 % of its limit. **Decide at task boundaries, not at a token number.** "Compact at
 500K" is an example in Claude Code's documentation, not a threshold either vendor documents.
 
 ## 1. State on disk first — continuously, not just before

@@ -35,6 +35,13 @@ headline still told the reader the fact was unavailable — the stop-looking cos
 user. The rule's example says only what the records showed and that the server was not checked, because an
 account is live state (the carve-out below).
 
+**2026-11-22 — an ID marked unverified, then acted on (0.206.7).** In a Business Central project an agent doing a
+hand check put `&page=90000` into a URL because the register *table* is 90000; the register list *page* is 90001,
+so the URL opened a different page (nothing was changed). The object's source header was one command away, and
+the agent had written "unverified" next to the ID before using it. The rule spoke only of claims, and its
+carve-out for statements marked as unverified inference read as permission: a label that rightly hedges a sentence
+was taken to cover an act. Reported by that project's session; not checked in that repository here.
+
 ## Moved at 0.105.0 tightening
 
 Passages cut from the rule body, verbatim:
@@ -78,3 +85,85 @@ The worked example for *write the scope in the sentence*, cut from the always-on
 Also cut: the generic how-to bullets (confirm a file path by a file search, a symbol by a code search, an endpoint by
 reading its source; "say I haven't verified X"). The rule's first paragraph already requires verifying or marking any
 concrete claim.
+
+## Three shapes that do not feel like guessing (0.210.0)
+
+On 2026-11-24 the maintainer reported that analysis in most delivered projects guessed. Six project sessions sent
+16 cases from that day (packet 0.207.1, every main session on `claude-opus-5-5`), and each was confirmed in its
+session transcript. Compaction created none of them, and the claims from memory were hedged as the rule asks. The
+misses were shapes the rule did not name:
+
+- **A partial read, the gap filled.** A ticket's last five history entries printed, then its whole history told;
+  a subagent reading the lines beside the one its test asserted on; one tool's limit told as *"I can't"*, with a
+  browser tool listed. Six cases.
+- **Our own written text taken as today's fact.** A `TODO.md` line kept a decided question *"open for the user"*;
+  yesterday's build-script note became *"the client rejected the 72 h"*. Five cases.
+- **A claim repeated after a tool result contradicted it.** *"All three checks"* written five seconds after the
+  subagent's report named two; *"the same files"* repeated six times after the other pull request's file list.
+  Three cases.
+
+A caveat dropped when the text was rewritten (four cases) became what was then the third bullet (*A restatement keeps the source's limits*): it sat first in
+`trace-before-you-claim`, whose scope excludes briefs and PR bodies, where most of the cases were. Our own written
+text joined the carve-out, beside *"`CLAUDE.md` says…"*. Subagent rows committed unread went to developer
+`AGENTS.md`. The sessions' own accounts of their cases were
+wrong in 7 of 16, mostly blaming compaction or the subagent. That is why the evidence came from the transcripts.
+
+## A match is a candidate (0.213.3)
+
+A session sorted NAV objects with a pattern and reported 379 personal ID numbers. Its user found the rows wrong; after
+the lines were read, 14 remained, and a report's ID point and totals had been wrong from it (the session's own
+report, forwarded by another session and not checked here, 2026-12-01). The carve-out *"A search you ran verifies its own result"* stands: a search verifies that the text matched,
+not what the text is.
+
+- **The rule's exception, where the match is the claim:** *"`foo` occurs 12 times in `src/`"*, a removed name that
+  still occurs, a placeholder left in a file.
+- **A tool that decides the property reads the thing itself** (a parser, a compiler, a type checker), so its result is a
+  result. A linter's diagnostic is a result about its rule, not yet a defect; a text search's or a secret scanner's hit is
+  a match. A checksum over a number only narrows the hits.
+- **The line that decides is often another line.** A row that shows eleven digits does not say whether they are a
+  personal number or an invoice's.
+- **It never asks for a value to be printed.** Where a rule bans that (`security`, *Local conversions*), read the
+  surrounding text with the value masked, or report the hits as unread.
+- **Reporting hits as hits, at once, is always allowed;** a suspected secret still blocks the commit while unread.
+- **Its neighbours:** `report_what_you_examined` asks about a result that looks clean, the other direction;
+  the `self-review` skill (*A reviewer's findings*) is about findings someone else returned, and bans the same shortcut there, a
+  row set by a script.
+
+## A summary of someone's question (0.229.1)
+
+A Ticket-Analysis session put a support lead's ticket comment to the user for a decision (`TODO_ARCHIVE.md` S2026-12-04-12,
+forwarded by the coordinator; the session's own account). Her comment argued that a standard printouts app drops a
+standard field, so the client needed a custom workaround that now breaks on upgrade, and asked whether to fix that in
+the project's base app. The session reported it as a different question, *should these fields go into our standard
+extension so the workaround can go away?*, quoted only her last clause, which made the paraphrase look sourced, and
+used the same wording in a question-tool option. The user decided on that version, not hers. Its own account of why:
+it read her comment through the frame it had built from the ticket's history, and compressed it to fit a short report.
+
+The restatement bullet already named a brief, a translation, a PR body and a ticket note, not a summary to the user,
+so nothing fired. It is this rule's, not `write_for_the_reader` obligation 3's: that obligation decides how much
+detail a reply carries; this one decides whether a restatement still says what its source said. The comment or
+passage that makes the question is quoted whole even when the report grows, because the user decides on its words;
+the thread around it is not, and the paraphrase that helps them read it goes after it. The quote sits above the
+question, not in each option: an option is an answer with its cost in one line (`write_for_the_reader` obligation 6),
+and the incident's fault was an option worded from the paraphrase. In a file that persists, the author is a role
+where `no_personal_data_recorded` substitutes one.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+Nothing is invented, so it does not feel like fabrication — it is. And it
+costs more: a false presence claim fails loudly; a false absence claim tells the reader to **stop looking**.
+
+**Write the scope in the sentence** (`report_what_you_examined`) — it exposes an **adjacent** check standing
+in for the real one.
+
+- ❌ *"The tool can't look up the superuser name."*
+- ✅ *"This project's earlier session records use `postgres`, but on test servers, not the app's server — so
+  they don't settle it; signing in there would. The lookup command failed (exit 11), which is a separate problem."*
+
+## Shortened in 0.323.0
+
+*A failed lookup is not an unknown fact* keeps its first sentence and the pointer; `answer_before_you_ask`, its third trigger, says the rest. The former text: *"A command that errored, a query that returned nothing, a search with
+no hits — each is a claim about that tool, not an answer to *"what is X?"*. Never lead with *"it can't be looked up"*: look where else the fact is recorded (`answer_before_you_ask`, its third trigger), and say what you found
+and how current it is — or, if nothing held it, what you searched."*

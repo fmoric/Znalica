@@ -1,6 +1,6 @@
 {
   "plugin": "ai-agent-templates",
-  "version": "0.206.6",
+  "version": "0.328.0",
   "packet": "developer",
   "language": "other",
   "options": {
@@ -18,7 +18,12 @@
     "git_guard": false,
     "search_guard": true,
     "full_suite_guard": false,
-    "activity_log": true
+    "activity_log": true,
+    "run_register": true,
+    "status_line": true,
+    "feature_manuals": true,
+    "shell_write_guard": true,
+    "worktree_guard": false
   },
   "placeholders": {
     "PROJECT_NAME": "Znalica",
@@ -32,7 +37,7 @@
     "TEST_GLOB": "Assets/Znalica/Tests/**/*.cs"
   },
   "rule_decisions": [],
-  "delivered": "2026-11-21",
+  "delivered": "2026-12-28",
   "files": {
     ".claude/skills/discussion/SKILL.md": {
       "hash": "2b2b3d7a10d9e7eb6b6b13b904ba26152d4402d5",
@@ -43,12 +48,12 @@
       "template": "2b2b3d7a10d9e7eb6b6b13b904ba26152d4402d5"
     },
     ".claude/skills/research-topic/SKILL.md": {
-      "hash": "fb5b9612fa2adad4e5291efad8d2dda67f45f6d4",
-      "template": "fb5b9612fa2adad4e5291efad8d2dda67f45f6d4"
+      "hash": "d0e86b392c7aea9a8f5c94e3eb635f5d05062bf6",
+      "template": "d0e86b392c7aea9a8f5c94e3eb635f5d05062bf6"
     },
     ".github/skills/research-topic/SKILL.md": {
-      "hash": "fb5b9612fa2adad4e5291efad8d2dda67f45f6d4",
-      "template": "fb5b9612fa2adad4e5291efad8d2dda67f45f6d4"
+      "hash": "d0e86b392c7aea9a8f5c94e3eb635f5d05062bf6",
+      "template": "d0e86b392c7aea9a8f5c94e3eb635f5d05062bf6"
     },
     ".claude/skills/clarify/SKILL.md": {
       "hash": "54daf9db3331ce18eb3a8605fe79dc9a4344d622",
@@ -59,20 +64,20 @@
       "template": "54daf9db3331ce18eb3a8605fe79dc9a4344d622"
     },
     ".claude/skills/note/SKILL.md": {
-      "hash": "d77ce3e3fb9bb5105918145043458e7893222cf1",
-      "template": "d77ce3e3fb9bb5105918145043458e7893222cf1"
+      "hash": "ec3396663e6b35fb282cd818638a621d52af8206",
+      "template": "ec3396663e6b35fb282cd818638a621d52af8206"
     },
     ".github/skills/note/SKILL.md": {
-      "hash": "d77ce3e3fb9bb5105918145043458e7893222cf1",
-      "template": "d77ce3e3fb9bb5105918145043458e7893222cf1"
+      "hash": "ec3396663e6b35fb282cd818638a621d52af8206",
+      "template": "ec3396663e6b35fb282cd818638a621d52af8206"
     },
     ".claude/skills/housekeeping/SKILL.md": {
-      "hash": "e6ed8fb9279118cb680d977e48e5d3a9863721f3",
-      "template": "e6ed8fb9279118cb680d977e48e5d3a9863721f3"
+      "hash": "40e900757de500a0326868c07e5dc8f7197425e5",
+      "template": "40e900757de500a0326868c07e5dc8f7197425e5"
     },
     ".github/skills/housekeeping/SKILL.md": {
-      "hash": "e6ed8fb9279118cb680d977e48e5d3a9863721f3",
-      "template": "e6ed8fb9279118cb680d977e48e5d3a9863721f3"
+      "hash": "40e900757de500a0326868c07e5dc8f7197425e5",
+      "template": "40e900757de500a0326868c07e5dc8f7197425e5"
     },
     ".claude/skills/knowledge-exchange/SKILL.md": {
       "hash": "899eafae675f3b6df818c1af112f82cae1d1f08d",
@@ -83,20 +88,20 @@
       "template": "899eafae675f3b6df818c1af112f82cae1d1f08d"
     },
     ".claude/skills/initialize/SKILL.md": {
-      "hash": "45f1e8d31e6b6e7c719af1020c10f97f11ab9592",
-      "template": "45f1e8d31e6b6e7c719af1020c10f97f11ab9592"
+      "hash": "f530a1833378d6d456ab25553bb3785aa9fdc13c",
+      "template": "f530a1833378d6d456ab25553bb3785aa9fdc13c"
     },
     ".github/skills/initialize/SKILL.md": {
-      "hash": "45f1e8d31e6b6e7c719af1020c10f97f11ab9592",
-      "template": "45f1e8d31e6b6e7c719af1020c10f97f11ab9592"
+      "hash": "f530a1833378d6d456ab25553bb3785aa9fdc13c",
+      "template": "f530a1833378d6d456ab25553bb3785aa9fdc13c"
     },
     ".claude/skills/shutdown/SKILL.md": {
-      "hash": "90d2ae743a7d6ec867a6b5306da2ce14ee0f5723",
-      "template": "90d2ae743a7d6ec867a6b5306da2ce14ee0f5723"
+      "hash": "3db9c034de259ba441a82c7a36f997f32b236b81",
+      "template": "3db9c034de259ba441a82c7a36f997f32b236b81"
     },
     ".github/skills/shutdown/SKILL.md": {
-      "hash": "90d2ae743a7d6ec867a6b5306da2ce14ee0f5723",
-      "template": "90d2ae743a7d6ec867a6b5306da2ce14ee0f5723"
+      "hash": "3db9c034de259ba441a82c7a36f997f32b236b81",
+      "template": "3db9c034de259ba441a82c7a36f997f32b236b81"
     },
     ".claude/skills/mcp-server-setup/SKILL.md": {
       "hash": "a2b6976c0a13705c2df9a84c00a403bc9696fbd5",
@@ -107,20 +112,20 @@
       "template": "a2b6976c0a13705c2df9a84c00a403bc9696fbd5"
     },
     ".claude/skills/diagnose-mcp/SKILL.md": {
-      "hash": "16b2e6e8ac0430febfe11e4257599311fdfb82b0",
-      "template": "16b2e6e8ac0430febfe11e4257599311fdfb82b0"
+      "hash": "46024b6931f460a3da7bfc8c74977138ee307c18",
+      "template": "46024b6931f460a3da7bfc8c74977138ee307c18"
     },
     ".github/skills/diagnose-mcp/SKILL.md": {
-      "hash": "16b2e6e8ac0430febfe11e4257599311fdfb82b0",
-      "template": "16b2e6e8ac0430febfe11e4257599311fdfb82b0"
+      "hash": "46024b6931f460a3da7bfc8c74977138ee307c18",
+      "template": "46024b6931f460a3da7bfc8c74977138ee307c18"
     },
     ".claude/skills/focus-mode/SKILL.md": {
-      "hash": "dd306c733b4780518b9c6f1e4bfa040b8acec9bd",
-      "template": "dd306c733b4780518b9c6f1e4bfa040b8acec9bd"
+      "hash": "2f984f41939c4531b733a1869d8770f7566176cb",
+      "template": "2f984f41939c4531b733a1869d8770f7566176cb"
     },
     ".github/skills/focus-mode/SKILL.md": {
-      "hash": "dd306c733b4780518b9c6f1e4bfa040b8acec9bd",
-      "template": "dd306c733b4780518b9c6f1e4bfa040b8acec9bd"
+      "hash": "2f984f41939c4531b733a1869d8770f7566176cb",
+      "template": "2f984f41939c4531b733a1869d8770f7566176cb"
     },
     ".claude/skills/plan-quality-gate/SKILL.md": {
       "hash": "753492b6da7eb8a78b7d4fbd61960cfb192162fc",
@@ -131,36 +136,36 @@
       "template": "753492b6da7eb8a78b7d4fbd61960cfb192162fc"
     },
     ".claude/skills/system-map/SKILL.md": {
-      "hash": "893f1f7032b8ada74a0e494deb4a91193084ef33",
-      "template": "893f1f7032b8ada74a0e494deb4a91193084ef33"
+      "hash": "888b2fad907fa8d69e3f658224a51408207a13c7",
+      "template": "888b2fad907fa8d69e3f658224a51408207a13c7"
     },
     ".github/skills/system-map/SKILL.md": {
-      "hash": "893f1f7032b8ada74a0e494deb4a91193084ef33",
-      "template": "893f1f7032b8ada74a0e494deb4a91193084ef33"
+      "hash": "888b2fad907fa8d69e3f658224a51408207a13c7",
+      "template": "888b2fad907fa8d69e3f658224a51408207a13c7"
     },
     ".claude/skills/roadmap/SKILL.md": {
-      "hash": "1c57b824de9166173585b2a5f8182db5244b2dc1",
-      "template": "1c57b824de9166173585b2a5f8182db5244b2dc1"
+      "hash": "b4cdaa765fea01a67aad04ac7ae4580bf05c5365",
+      "template": "b4cdaa765fea01a67aad04ac7ae4580bf05c5365"
     },
     ".github/skills/roadmap/SKILL.md": {
-      "hash": "1c57b824de9166173585b2a5f8182db5244b2dc1",
-      "template": "1c57b824de9166173585b2a5f8182db5244b2dc1"
+      "hash": "b4cdaa765fea01a67aad04ac7ae4580bf05c5365",
+      "template": "b4cdaa765fea01a67aad04ac7ae4580bf05c5365"
     },
     ".claude/skills/changelog/SKILL.md": {
-      "hash": "29468fb4ff1cdb945e649743fd8a5e00caf08a40",
-      "template": "29468fb4ff1cdb945e649743fd8a5e00caf08a40"
+      "hash": "b0aa752308a46bc188e12feb876fd09f12c82657",
+      "template": "b0aa752308a46bc188e12feb876fd09f12c82657"
     },
     ".github/skills/changelog/SKILL.md": {
-      "hash": "29468fb4ff1cdb945e649743fd8a5e00caf08a40",
-      "template": "29468fb4ff1cdb945e649743fd8a5e00caf08a40"
+      "hash": "b0aa752308a46bc188e12feb876fd09f12c82657",
+      "template": "b0aa752308a46bc188e12feb876fd09f12c82657"
     },
     ".claude/skills/production-is-read-only/SKILL.md": {
-      "hash": "17f9d01676ab02d1e06a82ed567c159649d4f3df",
-      "template": "17f9d01676ab02d1e06a82ed567c159649d4f3df"
+      "hash": "7f4a70a7089e23cfa10966e9425686649b52aaa7",
+      "template": "7f4a70a7089e23cfa10966e9425686649b52aaa7"
     },
     ".github/skills/production-is-read-only/SKILL.md": {
-      "hash": "17f9d01676ab02d1e06a82ed567c159649d4f3df",
-      "template": "17f9d01676ab02d1e06a82ed567c159649d4f3df"
+      "hash": "7f4a70a7089e23cfa10966e9425686649b52aaa7",
+      "template": "7f4a70a7089e23cfa10966e9425686649b52aaa7"
     },
     ".claude/skills/external-tool-state-change/SKILL.md": {
       "hash": "974a11808d9a6769feb32da6088e2486c1b98736",
@@ -171,132 +176,128 @@
       "template": "974a11808d9a6769feb32da6088e2486c1b98736"
     },
     ".claude/skills/no-personal-data-recorded/SKILL.md": {
-      "hash": "4e6f0e8456b9e5f2d395becaa2ec411d8eee6c2f",
-      "template": "4e6f0e8456b9e5f2d395becaa2ec411d8eee6c2f"
+      "hash": "c8111fa40cd786a426118475f9304206b1a20066",
+      "template": "c8111fa40cd786a426118475f9304206b1a20066"
     },
     ".github/skills/no-personal-data-recorded/SKILL.md": {
-      "hash": "4e6f0e8456b9e5f2d395becaa2ec411d8eee6c2f",
-      "template": "4e6f0e8456b9e5f2d395becaa2ec411d8eee6c2f"
+      "hash": "c8111fa40cd786a426118475f9304206b1a20066",
+      "template": "c8111fa40cd786a426118475f9304206b1a20066"
     },
     ".claude/skills/pr-merge-approval/SKILL.md": {
-      "hash": "93a46cff84ac3023cbc83ba8a43eae2c1c07666c",
-      "template": "93a46cff84ac3023cbc83ba8a43eae2c1c07666c"
+      "hash": "efa0de222369cfbd56520ed900a5e022a1e28d62",
+      "template": "efa0de222369cfbd56520ed900a5e022a1e28d62"
     },
     ".github/skills/pr-merge-approval/SKILL.md": {
-      "hash": "93a46cff84ac3023cbc83ba8a43eae2c1c07666c",
-      "template": "93a46cff84ac3023cbc83ba8a43eae2c1c07666c"
+      "hash": "efa0de222369cfbd56520ed900a5e022a1e28d62",
+      "template": "efa0de222369cfbd56520ed900a5e022a1e28d62"
     },
     ".claude/skills/answer-before-you-ask/SKILL.md": {
-      "hash": "54b588bb9da1ffb3bbc9db2688c1577ec19b9f6a",
-      "template": "54b588bb9da1ffb3bbc9db2688c1577ec19b9f6a"
+      "hash": "4ee835a26aa0de61e02bf01a36fcd7f4e8c87603",
+      "template": "4ee835a26aa0de61e02bf01a36fcd7f4e8c87603"
     },
     ".github/skills/answer-before-you-ask/SKILL.md": {
-      "hash": "54b588bb9da1ffb3bbc9db2688c1577ec19b9f6a",
-      "template": "54b588bb9da1ffb3bbc9db2688c1577ec19b9f6a"
+      "hash": "4ee835a26aa0de61e02bf01a36fcd7f4e8c87603",
+      "template": "4ee835a26aa0de61e02bf01a36fcd7f4e8c87603"
     },
     ".claude/skills/knowledge-before-framework-code/SKILL.md": {
-      "hash": "f5acc68743de0c64bedff1111b2ece076b7b8202",
-      "template": "f5acc68743de0c64bedff1111b2ece076b7b8202"
+      "hash": "e25b9541c8f270f7e2ec95f801ca6e2549dd2952",
+      "template": "e25b9541c8f270f7e2ec95f801ca6e2549dd2952"
     },
     ".github/skills/knowledge-before-framework-code/SKILL.md": {
-      "hash": "f5acc68743de0c64bedff1111b2ece076b7b8202",
-      "template": "f5acc68743de0c64bedff1111b2ece076b7b8202"
+      "hash": "e25b9541c8f270f7e2ec95f801ca6e2549dd2952",
+      "template": "e25b9541c8f270f7e2ec95f801ca6e2549dd2952"
     },
     ".claude/skills/task-assessment/SKILL.md": {
-      "hash": "eb9d6eada7d74872e9e9912cb9d7b41c4a55741a",
-      "template": "eb9d6eada7d74872e9e9912cb9d7b41c4a55741a"
+      "hash": "78a8f7ae352f2b45217c0b52db1612a543e41d5c",
+      "template": "78a8f7ae352f2b45217c0b52db1612a543e41d5c"
     },
     ".github/skills/task-assessment/SKILL.md": {
-      "hash": "eb9d6eada7d74872e9e9912cb9d7b41c4a55741a",
-      "template": "eb9d6eada7d74872e9e9912cb9d7b41c4a55741a"
+      "hash": "78a8f7ae352f2b45217c0b52db1612a543e41d5c",
+      "template": "78a8f7ae352f2b45217c0b52db1612a543e41d5c"
     },
     ".claude/skills/discussion-first/SKILL.md": {
-      "hash": "2ba131e14e83c072aa859bd31d3731062902a4e4",
-      "template": "2ba131e14e83c072aa859bd31d3731062902a4e4"
+      "hash": "7ef69814c65469fc9482a5b5309cb16c63af7b66",
+      "template": "7ef69814c65469fc9482a5b5309cb16c63af7b66"
     },
     ".github/skills/discussion-first/SKILL.md": {
-      "hash": "2ba131e14e83c072aa859bd31d3731062902a4e4",
-      "template": "2ba131e14e83c072aa859bd31d3731062902a4e4"
+      "hash": "7ef69814c65469fc9482a5b5309cb16c63af7b66",
+      "template": "7ef69814c65469fc9482a5b5309cb16c63af7b66"
     },
     ".claude/skills/self-review/SKILL.md": {
-      "hash": "1849a7edf624f31e4d9d0e3198fe555595d3cd8c",
-      "template": "1849a7edf624f31e4d9d0e3198fe555595d3cd8c"
+      "hash": "e58ecfc6ebb17e30ba630e4d712add7c538463ef",
+      "template": "e58ecfc6ebb17e30ba630e4d712add7c538463ef"
     },
     ".github/skills/self-review/SKILL.md": {
-      "hash": "1849a7edf624f31e4d9d0e3198fe555595d3cd8c",
-      "template": "1849a7edf624f31e4d9d0e3198fe555595d3cd8c"
+      "hash": "e58ecfc6ebb17e30ba630e4d712add7c538463ef",
+      "template": "e58ecfc6ebb17e30ba630e4d712add7c538463ef"
     },
     ".claude/skills/browser-walkthrough/SKILL.md": {
-      "hash": "4da9b74a923449e5cd4e425ef7f5137872c15868",
-      "template": "4da9b74a923449e5cd4e425ef7f5137872c15868"
+      "hash": "c8b1da4631bfd0a43daa11b5504efe31c49dd763",
+      "template": "c8b1da4631bfd0a43daa11b5504efe31c49dd763"
     },
     ".github/skills/browser-walkthrough/SKILL.md": {
-      "hash": "4da9b74a923449e5cd4e425ef7f5137872c15868",
-      "template": "4da9b74a923449e5cd4e425ef7f5137872c15868"
+      "hash": "c8b1da4631bfd0a43daa11b5504efe31c49dd763",
+      "template": "c8b1da4631bfd0a43daa11b5504efe31c49dd763"
     },
     ".claude/skills/context-budget/SKILL.md": {
-      "hash": "50106f001ed3786e6acb548791ebb44f7033b882",
-      "template": "50106f001ed3786e6acb548791ebb44f7033b882"
+      "hash": "6a34db48d7c0bf683c66c9bdb9b86b9fa7f51a9b",
+      "template": "6a34db48d7c0bf683c66c9bdb9b86b9fa7f51a9b"
     },
     ".github/skills/context-budget/SKILL.md": {
-      "hash": "50106f001ed3786e6acb548791ebb44f7033b882",
-      "template": "50106f001ed3786e6acb548791ebb44f7033b882"
+      "hash": "6a34db48d7c0bf683c66c9bdb9b86b9fa7f51a9b",
+      "template": "6a34db48d7c0bf683c66c9bdb9b86b9fa7f51a9b"
     },
     ".claude/skills/trace-before-you-claim/SKILL.md": {
-      "hash": "2c86171b8514d66b659795b8342c6c4bcbbc4af9",
-      "template": "2c86171b8514d66b659795b8342c6c4bcbbc4af9"
+      "hash": "08080898ade27bd0178858ac8967dab58e44da95",
+      "template": "08080898ade27bd0178858ac8967dab58e44da95"
     },
     ".github/skills/trace-before-you-claim/SKILL.md": {
-      "hash": "2c86171b8514d66b659795b8342c6c4bcbbc4af9",
-      "template": "2c86171b8514d66b659795b8342c6c4bcbbc4af9"
-    },
-    "docs/rules-rationale/agent_handoff.md": {
-      "hash": "5d5436a6250e2738eba1a0652a46dc320322c5b1",
-      "template": "5d5436a6250e2738eba1a0652a46dc320322c5b1"
+      "hash": "08080898ade27bd0178858ac8967dab58e44da95",
+      "template": "08080898ade27bd0178858ac8967dab58e44da95"
     },
     "docs/rules-rationale/answer_before_you_ask.md": {
-      "hash": "88a0624e371b423f1d51381a1735710ea1f2d4a8",
-      "template": "88a0624e371b423f1d51381a1735710ea1f2d4a8"
+      "hash": "c1a67c9c8c7e8d7ca03f35e2ce8c9ee45af749b6",
+      "template": "c1a67c9c8c7e8d7ca03f35e2ce8c9ee45af749b6"
     },
     "docs/rules-rationale/bounded_search.md": {
-      "hash": "a30ae63797c50bdacada1d11af80f56ae1e99268",
-      "template": "a30ae63797c50bdacada1d11af80f56ae1e99268"
+      "hash": "eb504378169aae2f6eba805c58fb400cc7ddc9ea",
+      "template": "eb504378169aae2f6eba805c58fb400cc7ddc9ea"
     },
     "docs/rules-rationale/branch_before_edit.md": {
-      "hash": "da7c9204b51e4d6680a5a1848f192779ed4a8ce3",
-      "template": "da7c9204b51e4d6680a5a1848f192779ed4a8ce3"
+      "hash": "598150a91b0b625ac24030a5ac157bc7b333d839",
+      "template": "598150a91b0b625ac24030a5ac157bc7b333d839"
     },
     "docs/rules-rationale/commit_conventions.md": {
-      "hash": "ec484f92adfe616008d5300fd2dedcab875f2219",
-      "template": "ec484f92adfe616008d5300fd2dedcab875f2219"
+      "hash": "43ba19e6bbd2f6c00e1d44410d7463d668d4db76",
+      "template": "43ba19e6bbd2f6c00e1d44410d7463d668d4db76"
     },
     "docs/rules-rationale/compaction_stop.md": {
-      "hash": "ab9d7434aec86b7f749fc92651a44c09bc105f54",
-      "template": "ab9d7434aec86b7f749fc92651a44c09bc105f54"
+      "hash": "701777f86acc2dad507e6e5d6730176b2927412d",
+      "template": "701777f86acc2dad507e6e5d6730176b2927412d"
     },
     "docs/rules-rationale/cross_repo_guard.md": {
       "hash": "658dba71bc34e6c2c56bffb66a67a898a42e9571",
       "template": "658dba71bc34e6c2c56bffb66a67a898a42e9571"
     },
     "docs/rules-rationale/discussion_first.md": {
-      "hash": "a84627740a5235366115a6b514a47e44ec5d9868",
-      "template": "a84627740a5235366115a6b514a47e44ec5d9868"
+      "hash": "d3b54775cfed349d63c0b437a0d45ec7735d0b4a",
+      "template": "d3b54775cfed349d63c0b437a0d45ec7735d0b4a"
     },
     "docs/rules-rationale/external_tool_state_change.md": {
-      "hash": "0f07b1179b83ba60d7167a5202da667514895d3e",
-      "template": "0f07b1179b83ba60d7167a5202da667514895d3e"
+      "hash": "7db04706724d0f97fd7b0d8a3bfef363d2741cae",
+      "template": "7db04706724d0f97fd7b0d8a3bfef363d2741cae"
     },
     "docs/rules-rationale/focus_mode.md": {
       "hash": "3e3d69b1b3594fb44a2a17a83999cf7c96c1baf7",
       "template": "3e3d69b1b3594fb44a2a17a83999cf7c96c1baf7"
     },
     "docs/rules-rationale/knowledge_before_framework_code.md": {
-      "hash": "b8b0bbdcc7ef6d769b5f5adb4456ceb5488df41d",
-      "template": "b8b0bbdcc7ef6d769b5f5adb4456ceb5488df41d"
+      "hash": "594134aab5ef6c09c2ded0428f91ec50277fd68b",
+      "template": "594134aab5ef6c09c2ded0428f91ec50277fd68b"
     },
     "docs/rules-rationale/list_pending_work.md": {
-      "hash": "0b3ba9cb91d42e552d3d43216b9f78b62517fc57",
-      "template": "0b3ba9cb91d42e552d3d43216b9f78b62517fc57"
+      "hash": "0ea720b5ba17c6cfde0eabf6678c47799896f33a",
+      "template": "0ea720b5ba17c6cfde0eabf6678c47799896f33a"
     },
     "docs/rules-rationale/mcp_server_setup.md": {
       "hash": "80471796c8f3a54c776eec6462b598d88863e2b4",
@@ -306,165 +307,161 @@
       "hash": "bf58fd0dff1a61f3d664bfd42b68abdf8930c3a7",
       "template": "bf58fd0dff1a61f3d664bfd42b68abdf8930c3a7"
     },
-    "docs/rules-rationale/no_apology.md": {
-      "hash": "2a5d7b5d70c1891f6e28e153ee72e739977e8660",
-      "template": "2a5d7b5d70c1891f6e28e153ee72e739977e8660"
-    },
     "docs/rules-rationale/no_fabrication.md": {
-      "hash": "387f18a2df5fe32b8407c2c1b0704d70796f0b3f",
-      "template": "387f18a2df5fe32b8407c2c1b0704d70796f0b3f"
+      "hash": "89941b2d403232fdcb803315badfe95a220d5958",
+      "template": "89941b2d403232fdcb803315badfe95a220d5958"
     },
     "docs/rules-rationale/no_personal_data_recorded.md": {
-      "hash": "f55752193b47015fa53c58bd75af3e69bbc4d676",
-      "template": "f55752193b47015fa53c58bd75af3e69bbc4d676"
+      "hash": "960ae17079707cc3c66aca17edbc6fc5ed4f3aaa",
+      "template": "960ae17079707cc3c66aca17edbc6fc5ed4f3aaa"
     },
     "docs/rules-rationale/no_silent_tool_loss.md": {
-      "hash": "1582ec3f736646bd37fa19d14d0bf9092586f9fe",
-      "template": "1582ec3f736646bd37fa19d14d0bf9092586f9fe"
+      "hash": "353cce0336ca440a708ab3c19465c7f5a6fe144d",
+      "template": "353cce0336ca440a708ab3c19465c7f5a6fe144d"
     },
     "docs/rules-rationale/plan_quality_gate.md": {
       "hash": "537e8f70cf0c6a0bab585b2c29dae512e4811322",
       "template": "537e8f70cf0c6a0bab585b2c29dae512e4811322"
     },
     "docs/rules-rationale/pr_merge_approval.md": {
-      "hash": "f271550d9a2a454b697fbaccd46e4a52b2b893ec",
-      "template": "f271550d9a2a454b697fbaccd46e4a52b2b893ec"
+      "hash": "fa453b5c5292f040732607744db3a93b92e1582f",
+      "template": "fa453b5c5292f040732607744db3a93b92e1582f"
     },
     "docs/rules-rationale/production_is_read_only.md": {
-      "hash": "a96baef09eac3cff4126174635e36b903506dc99",
-      "template": "a96baef09eac3cff4126174635e36b903506dc99"
+      "hash": "57237c6eaffe90ca7e91f47764065134610315b6",
+      "template": "57237c6eaffe90ca7e91f47764065134610315b6"
     },
     "docs/rules-rationale/report_what_you_examined.md": {
-      "hash": "18de12f9f0e568d4e6c4dd081b9d3e607f831413",
-      "template": "18de12f9f0e568d4e6c4dd081b9d3e607f831413"
+      "hash": "b701f19e32a6338c97da035625f40c30fe6c650d",
+      "template": "b701f19e32a6338c97da035625f40c30fe6c650d"
     },
     "docs/rules-rationale/self_review.md": {
-      "hash": "ae70db9491ca84abeb0c4ec23b4aa237127674aa",
-      "template": "ae70db9491ca84abeb0c4ec23b4aa237127674aa"
+      "hash": "35b1358e86732237b6539bc797b24108dda30bf9",
+      "template": "35b1358e86732237b6539bc797b24108dda30bf9"
     },
     "docs/rules-rationale/task_assessment.md": {
       "hash": "2661283b364fb56a9ae3a2bd254c84e9f819d635",
       "template": "2661283b364fb56a9ae3a2bd254c84e9f819d635"
     },
     "docs/rules-rationale/trace_before_you_claim.md": {
-      "hash": "dbdcfeb68216725246480b8db45d51f554c02e8e",
-      "template": "dbdcfeb68216725246480b8db45d51f554c02e8e"
+      "hash": "c5e75a42ded06b52f885607e41e457543d1e523a",
+      "template": "c5e75a42ded06b52f885607e41e457543d1e523a"
     },
     "docs/rules-rationale/violation_response.md": {
-      "hash": "5bd088669c9041435582c4b88fface914fa1247e",
-      "template": "5bd088669c9041435582c4b88fface914fa1247e"
+      "hash": "50d4d9de8020f16fcf2a48e1e621aa2f8c190c6f",
+      "template": "50d4d9de8020f16fcf2a48e1e621aa2f8c190c6f"
     },
     "docs/rules-rationale/work_while_waiting.md": {
-      "hash": "01f83ce9113530d86ec57baf2001bfec9bae3f07",
-      "template": "01f83ce9113530d86ec57baf2001bfec9bae3f07"
+      "hash": "c51dde23d12ba84c7f9a4c72c61f533f63a3c4e9",
+      "template": "c51dde23d12ba84c7f9a4c72c61f533f63a3c4e9"
     },
     "docs/rules-rationale/write_for_the_reader.md": {
-      "hash": "0da3099b1792dbb7e512d400232a2eb4b27c95a2",
-      "template": "0da3099b1792dbb7e512d400232a2eb4b27c95a2"
+      "hash": "7452b1b8b80e254ee191b1852c8f83cc5d8def4b",
+      "template": "7452b1b8b80e254ee191b1852c8f83cc5d8def4b"
     },
     ".claude/scripts/waiting_check.ps1": {
-      "hash": "dd453cbc83526617d1f5d0142478e4ae51683836",
-      "template": "dd453cbc83526617d1f5d0142478e4ae51683836"
+      "hash": "d61178ab4c51dbbd42125c3eef005e3bbdc4510f",
+      "template": "d61178ab4c51dbbd42125c3eef005e3bbdc4510f"
     },
     ".claude/scripts/tests/test_waiting_check.ps1": {
-      "hash": "6d5052231df4d46e18067d30e8f27f1017157161",
-      "template": "6d5052231df4d46e18067d30e8f27f1017157161"
+      "hash": "3e0f10002887710911a4fa7da53f550c6010cb28",
+      "template": "3e0f10002887710911a4fa7da53f550c6010cb28"
     },
     ".claude/scripts/WAITING-CHECK.md": {
-      "hash": "faf74bcd5b6a41c2175aac8ba4c4bbc8e5537eb6",
-      "template": "faf74bcd5b6a41c2175aac8ba4c4bbc8e5537eb6"
+      "hash": "256f1c9b97a40575939490b77968deb8e1571d12",
+      "template": "256f1c9b97a40575939490b77968deb8e1571d12"
     },
     ".claude/agents/developer.md": {
-      "hash": "a0cdec51624264ba351555e9c4baabf2f9f42150",
-      "template": "a0cdec51624264ba351555e9c4baabf2f9f42150"
+      "hash": "bd198714c4138d9e4a44d71566dd973c23833643",
+      "template": "bd198714c4138d9e4a44d71566dd973c23833643"
     },
     ".github/agents/developer.agent.md": {
-      "hash": "9db567e26563ffb652626cefd6d6443dd6cdd356",
-      "template": "9db567e26563ffb652626cefd6d6443dd6cdd356"
+      "hash": "421e1b367c0b73d2e08134c9fc718d63edc19e21",
+      "template": "421e1b367c0b73d2e08134c9fc718d63edc19e21"
     },
     ".claude/agents/code-reviewer.md": {
-      "hash": "972af72b55af68718aef904ee1daa176d10563ec",
-      "template": "972af72b55af68718aef904ee1daa176d10563ec"
+      "hash": "6cf20ef21f61926416172d3c90556005ebbc02e5",
+      "template": "6cf20ef21f61926416172d3c90556005ebbc02e5"
     },
     ".github/agents/code-reviewer.agent.md": {
-      "hash": "52a7c78c777d9b7a8469eeb160342565f9b14341",
-      "template": "52a7c78c777d9b7a8469eeb160342565f9b14341"
+      "hash": "8a15e5a2923d3aead1b206815a244f5a7d243653",
+      "template": "8a15e5a2923d3aead1b206815a244f5a7d243653"
     },
     ".claude/agents/reader.md": {
-      "hash": "5347d6d057bc87dca26b9fc2d0817eb62c34dfdb",
-      "template": "5347d6d057bc87dca26b9fc2d0817eb62c34dfdb"
+      "hash": "f95b5e32b8d4d0b85a53158d3cda778e6816d010",
+      "template": "f95b5e32b8d4d0b85a53158d3cda778e6816d010"
     },
     ".github/agents/reader.agent.md": {
-      "hash": "9840434aaa9df46eb5dc97198cae427ed76e922a",
-      "template": "9840434aaa9df46eb5dc97198cae427ed76e922a"
+      "hash": "901d1285768b5d97386822af7b1b2e9f0d124b0b",
+      "template": "901d1285768b5d97386822af7b1b2e9f0d124b0b"
     },
     ".claude/agents/translator.md": {
-      "hash": "2b4e6cb087ecfd722ae6cc6f811fb3501d7f088b",
-      "template": "2b4e6cb087ecfd722ae6cc6f811fb3501d7f088b"
+      "hash": "620fb9512944777ca6d1538cb7e09f91fa4a308c",
+      "template": "620fb9512944777ca6d1538cb7e09f91fa4a308c"
     },
     ".github/agents/translator.agent.md": {
-      "hash": "0f78bca2a77464017703e4e356c4787922b3c8fe",
-      "template": "0f78bca2a77464017703e4e356c4787922b3c8fe"
+      "hash": "41a24e6ba0af866c6989007df2222c9646ef7161",
+      "template": "41a24e6ba0af866c6989007df2222c9646ef7161"
     },
     ".claude/agents/workflow.md": {
-      "hash": "bb8200923e632a9c17d1f8d1b1d0968f10524beb",
-      "template": "bb8200923e632a9c17d1f8d1b1d0968f10524beb"
+      "hash": "5102ef1705efe6b820ea1eb2d24ad437659bbb4b",
+      "template": "5102ef1705efe6b820ea1eb2d24ad437659bbb4b"
     },
     ".github/agents/workflow.agent.md": {
-      "hash": "2c0b0dba61489609365165bf2725280bbdefbd71",
-      "template": "2c0b0dba61489609365165bf2725280bbdefbd71"
+      "hash": "f288cf9e3f6c6139d37af215be5bae79dbb5f184",
+      "template": "f288cf9e3f6c6139d37af215be5bae79dbb5f184"
     },
     ".claude/agents/architect.md": {
-      "hash": "a440f3fdebce83bafc93d781757fd0ac6c101571",
-      "template": "a440f3fdebce83bafc93d781757fd0ac6c101571"
+      "hash": "fea0a78d5f60fea3d4787a01b930aa2987a2705a",
+      "template": "fea0a78d5f60fea3d4787a01b930aa2987a2705a"
     },
     ".github/agents/architect.agent.md": {
-      "hash": "16088252376ea5a4c1e5acbc95675c5a26dd01bf",
-      "template": "16088252376ea5a4c1e5acbc95675c5a26dd01bf"
+      "hash": "81426f482464fb128ff36782c3bc71a30b714957",
+      "template": "81426f482464fb128ff36782c3bc71a30b714957"
     },
     ".claude/agents/design-reviewer.md": {
-      "hash": "802fae3729e017730185ca735c6934b1f7c235d1",
-      "template": "802fae3729e017730185ca735c6934b1f7c235d1"
+      "hash": "ecd821dfd98ef93e67623fb2aea1625f565f3e45",
+      "template": "ecd821dfd98ef93e67623fb2aea1625f565f3e45"
     },
     ".github/agents/design-reviewer.agent.md": {
-      "hash": "44ef885a3986b4d492ccb5321fa969d3c98d9723",
-      "template": "44ef885a3986b4d492ccb5321fa969d3c98d9723"
+      "hash": "7cd96faa7d4ba67a6a1a3b1bfc323b4cd0d1bd95",
+      "template": "7cd96faa7d4ba67a6a1a3b1bfc323b4cd0d1bd95"
     },
     ".claude/agents/doc-writer.md": {
-      "hash": "3442ca55608209babf90486984d84df60072f54a",
-      "template": "3442ca55608209babf90486984d84df60072f54a"
+      "hash": "197a5a02ccd423d37b5122af53613cc11215098b",
+      "template": "197a5a02ccd423d37b5122af53613cc11215098b"
     },
     ".github/agents/doc-writer.agent.md": {
-      "hash": "b2e35a86b37302482547c57d3fb1a7388b8738aa",
-      "template": "b2e35a86b37302482547c57d3fb1a7388b8738aa"
+      "hash": "6be96b9d28b7b8e1b524669939b3c229ee6af106",
+      "template": "6be96b9d28b7b8e1b524669939b3c229ee6af106"
     },
     ".claude/CLAUDE.md": {
-      "hash": "34a483823c4df31b6cc77ec0cca08f58aad3a697",
-      "template": "34a483823c4df31b6cc77ec0cca08f58aad3a697"
+      "hash": "34dec06c057e381cce35b813aad886ebb1f546fd",
+      "template": "34dec06c057e381cce35b813aad886ebb1f546fd"
     },
     "AGENTS.md": {
-      "hash": "56702dbc0eb929745ce67621574c7d52a8de99f4",
-      "template": "56702dbc0eb929745ce67621574c7d52a8de99f4"
+      "hash": "9372f51dcce72623fe39750e057a01e716afc738",
+      "template": "9372f51dcce72623fe39750e057a01e716afc738"
     },
     ".github/copilot-instructions.md": {
-      "hash": "1ada9d53cf61194443a92083979aad84df232566",
-      "template": "1ada9d53cf61194443a92083979aad84df232566"
+      "hash": "b4b0108fa128d3f337f7d0504bba1b4e34b0ffea",
+      "template": "b4b0108fa128d3f337f7d0504bba1b4e34b0ffea"
     },
     "docs/process/PR_GATES_RECOVERY.md": {
-      "hash": "beef9e97d185a98c71a675a5a3d887f3e963f3ab",
-      "template": "beef9e97d185a98c71a675a5a3d887f3e963f3ab"
+      "hash": "6a1ee48cf137436c6770cae41705d0d7206b1790",
+      "template": "6a1ee48cf137436c6770cae41705d0d7206b1790"
     },
     "docs/process/PR_GATES_PRECHECK.md": {
-      "hash": "c5c9ed3eceed7cea9e24937468300e0af4e70ed5",
-      "template": "c5c9ed3eceed7cea9e24937468300e0af4e70ed5"
+      "hash": "915cfb052e2e103b16f92fa6bb3ceacec037e378",
+      "template": "915cfb052e2e103b16f92fa6bb3ceacec037e378"
     },
     ".claude/skills/review/SKILL.md": {
-      "hash": "7f375176898039c2180ccb479eb17a60fb3e1596",
-      "template": "7f375176898039c2180ccb479eb17a60fb3e1596"
+      "hash": "e8bc7a6e6ab56c73832c07156aeddeb88fc3f476",
+      "template": "e8bc7a6e6ab56c73832c07156aeddeb88fc3f476"
     },
     ".github/skills/review/SKILL.md": {
-      "hash": "7f375176898039c2180ccb479eb17a60fb3e1596",
-      "template": "7f375176898039c2180ccb479eb17a60fb3e1596"
+      "hash": "e8bc7a6e6ab56c73832c07156aeddeb88fc3f476",
+      "template": "e8bc7a6e6ab56c73832c07156aeddeb88fc3f476"
     },
     ".claude/skills/review/references/security-lens.md": {
       "hash": "309d9c13de3fbd6ac4a27fc3850e7af5428e3250",
@@ -475,12 +472,12 @@
       "template": "309d9c13de3fbd6ac4a27fc3850e7af5428e3250"
     },
     ".claude/skills/pre-commit/SKILL.md": {
-      "hash": "0862c680f5685d3ebc85fefc0200be394020b735",
-      "template": "0862c680f5685d3ebc85fefc0200be394020b735"
+      "hash": "5f20a6697546162846ff7c022580ff2fe37f95dd",
+      "template": "5f20a6697546162846ff7c022580ff2fe37f95dd"
     },
     ".github/skills/pre-commit/SKILL.md": {
-      "hash": "0862c680f5685d3ebc85fefc0200be394020b735",
-      "template": "0862c680f5685d3ebc85fefc0200be394020b735"
+      "hash": "5f20a6697546162846ff7c022580ff2fe37f95dd",
+      "template": "5f20a6697546162846ff7c022580ff2fe37f95dd"
     },
     ".claude/skills/check-project-linters/SKILL.md": {
       "hash": "21d674a429a9a1ba61b7b04985366c6b293f83a9",
@@ -491,12 +488,12 @@
       "template": "21d674a429a9a1ba61b7b04985366c6b293f83a9"
     },
     ".claude/skills/check-project-linters/references/al-bc.md": {
-      "hash": "1002351deab89b22aa152a8283f2a88428b7e31f",
-      "template": "1002351deab89b22aa152a8283f2a88428b7e31f"
+      "hash": "1f42436b083d817ff416d75d6201eb5c7c93c628",
+      "template": "1f42436b083d817ff416d75d6201eb5c7c93c628"
     },
     ".github/skills/check-project-linters/references/al-bc.md": {
-      "hash": "1002351deab89b22aa152a8283f2a88428b7e31f",
-      "template": "1002351deab89b22aa152a8283f2a88428b7e31f"
+      "hash": "1f42436b083d817ff416d75d6201eb5c7c93c628",
+      "template": "1f42436b083d817ff416d75d6201eb5c7c93c628"
     },
     ".claude/skills/debug-workflow-failures/SKILL.md": {
       "hash": "bfef3c35cdcb7055cca810d21f1dfe82ce5d9a75",
@@ -507,44 +504,44 @@
       "template": "bfef3c35cdcb7055cca810d21f1dfe82ce5d9a75"
     },
     ".claude/skills/diagnose-bug/SKILL.md": {
-      "hash": "7bc2d0575089e937311a8b48d0912a66d495c87e",
-      "template": "7bc2d0575089e937311a8b48d0912a66d495c87e"
+      "hash": "207763bf7e3e440484795b7e1cd03f8dc839bdd8",
+      "template": "207763bf7e3e440484795b7e1cd03f8dc839bdd8"
     },
     ".github/skills/diagnose-bug/SKILL.md": {
-      "hash": "7bc2d0575089e937311a8b48d0912a66d495c87e",
-      "template": "7bc2d0575089e937311a8b48d0912a66d495c87e"
+      "hash": "207763bf7e3e440484795b7e1cd03f8dc839bdd8",
+      "template": "207763bf7e3e440484795b7e1cd03f8dc839bdd8"
     },
     ".claude/skills/write-tech-spec/SKILL.md": {
-      "hash": "077829063fd8d182786ea73e59cf02840126ff5c",
-      "template": "077829063fd8d182786ea73e59cf02840126ff5c"
+      "hash": "b0009e6097afb51a31ffd92f9a314dd920f93cb0",
+      "template": "b0009e6097afb51a31ffd92f9a314dd920f93cb0"
     },
     ".github/skills/write-tech-spec/SKILL.md": {
-      "hash": "077829063fd8d182786ea73e59cf02840126ff5c",
-      "template": "077829063fd8d182786ea73e59cf02840126ff5c"
+      "hash": "b0009e6097afb51a31ffd92f9a314dd920f93cb0",
+      "template": "b0009e6097afb51a31ffd92f9a314dd920f93cb0"
     },
     ".claude/skills/estimate-effort/SKILL.md": {
-      "hash": "9064ed0089b3b15e862ae34eb44bd2b94d89653b",
-      "template": "9064ed0089b3b15e862ae34eb44bd2b94d89653b"
+      "hash": "434a61857852673235a6dfbcab216621573afb6b",
+      "template": "434a61857852673235a6dfbcab216621573afb6b"
     },
     ".github/skills/estimate-effort/SKILL.md": {
-      "hash": "9064ed0089b3b15e862ae34eb44bd2b94d89653b",
-      "template": "9064ed0089b3b15e862ae34eb44bd2b94d89653b"
+      "hash": "434a61857852673235a6dfbcab216621573afb6b",
+      "template": "434a61857852673235a6dfbcab216621573afb6b"
     },
     ".claude/skills/hand-off-a-change/SKILL.md": {
-      "hash": "dcd65e4255e01188397ecada9f4d1b22a2d4c151",
-      "template": "dcd65e4255e01188397ecada9f4d1b22a2d4c151"
+      "hash": "2d3e470308e5db88f872fa04a900808c95de6881",
+      "template": "2d3e470308e5db88f872fa04a900808c95de6881"
     },
     ".github/skills/hand-off-a-change/SKILL.md": {
-      "hash": "dcd65e4255e01188397ecada9f4d1b22a2d4c151",
-      "template": "dcd65e4255e01188397ecada9f4d1b22a2d4c151"
+      "hash": "2d3e470308e5db88f872fa04a900808c95de6881",
+      "template": "2d3e470308e5db88f872fa04a900808c95de6881"
     },
     ".claude/skills/retro/SKILL.md": {
-      "hash": "2a5636f80525a6466527e00aa03f8ae2b05e1075",
-      "template": "2a5636f80525a6466527e00aa03f8ae2b05e1075"
+      "hash": "53bf2c2d8322be2aa1513077d4838878c390dd44",
+      "template": "53bf2c2d8322be2aa1513077d4838878c390dd44"
     },
     ".github/skills/retro/SKILL.md": {
-      "hash": "2a5636f80525a6466527e00aa03f8ae2b05e1075",
-      "template": "2a5636f80525a6466527e00aa03f8ae2b05e1075"
+      "hash": "53bf2c2d8322be2aa1513077d4838878c390dd44",
+      "template": "53bf2c2d8322be2aa1513077d4838878c390dd44"
     },
     ".claude/skills/split-ticket/SKILL.md": {
       "hash": "f4bfdce40100f45c42691ed9588da9691899d8c8",
@@ -555,68 +552,68 @@
       "template": "f4bfdce40100f45c42691ed9588da9691899d8c8"
     },
     ".claude/skills/leftover-processes/SKILL.md": {
-      "hash": "c6f6446b4fd5631bfb5219389cc24faad853c7f8",
-      "template": "c6f6446b4fd5631bfb5219389cc24faad853c7f8"
+      "hash": "71722d08e9de07b1455ab03b4adda5f546bed579",
+      "template": "71722d08e9de07b1455ab03b4adda5f546bed579"
     },
     ".github/skills/leftover-processes/SKILL.md": {
-      "hash": "c6f6446b4fd5631bfb5219389cc24faad853c7f8",
-      "template": "c6f6446b4fd5631bfb5219389cc24faad853c7f8"
+      "hash": "71722d08e9de07b1455ab03b4adda5f546bed579",
+      "template": "71722d08e9de07b1455ab03b4adda5f546bed579"
     },
     "docs/rules-rationale/look_before_you_write.md": {
-      "hash": "435f3d6c8270715dad8b16aa4deafee1f213c68b",
-      "template": "435f3d6c8270715dad8b16aa4deafee1f213c68b"
+      "hash": "68161751d8577c17f83731d49723c21aac100882",
+      "template": "68161751d8577c17f83731d49723c21aac100882"
     },
     ".claude/scripts/search_guard.ps1": {
-      "hash": "67c25161c283d1bea89f07f2ad1e14fd076f25ed",
-      "template": "67c25161c283d1bea89f07f2ad1e14fd076f25ed"
+      "hash": "dd3d0e6effe43404afa86b80891201e8a96063d2",
+      "template": "dd3d0e6effe43404afa86b80891201e8a96063d2"
     },
     ".claude/scripts/leftover_processes.ps1": {
-      "hash": "6eb32103720084184db0ddd8aac01d2e261a239a",
-      "template": "6eb32103720084184db0ddd8aac01d2e261a239a"
+      "hash": "cb26cabe5345e4e1a48a8cae02f2bca88d7a066f",
+      "template": "cb26cabe5345e4e1a48a8cae02f2bca88d7a066f"
     },
     ".claude/scripts/tests/test_search_guard.ps1": {
-      "hash": "2d479b2acf9ebcd5795b14bfba6e796d1c454bd1",
-      "template": "2d479b2acf9ebcd5795b14bfba6e796d1c454bd1"
+      "hash": "9f773af53f461edcc2b5c1e014cc4c34d0db8dc7",
+      "template": "9f773af53f461edcc2b5c1e014cc4c34d0db8dc7"
     },
     ".github/hooks/search-guard.json": {
       "hash": "34bad448646c3f95ddb4e20069f0bd856a9e5469",
       "template": "34bad448646c3f95ddb4e20069f0bd856a9e5469"
     },
     ".claude/scripts/SEARCH-GUARD.md": {
-      "hash": "7b89c6c5e991281c6aac0015b119938450a1249c",
-      "template": "7b89c6c5e991281c6aac0015b119938450a1249c"
+      "hash": "696f1553ce2f0a4281952538cebde1de835fe970",
+      "template": "696f1553ce2f0a4281952538cebde1de835fe970"
     },
     ".mcp.json": {
       "hash": "678f25445f378dd04a95af20a4a45ad7a2b126dd",
       "template": "678f25445f378dd04a95af20a4a45ad7a2b126dd"
     },
     "MCP-SETUP.md": {
-      "hash": "0f693711943810c76e0aa1d79089374f22cade2a",
-      "template": "0f693711943810c76e0aa1d79089374f22cade2a"
+      "hash": "3d6a2ec375be1bc0487020a7e4a2c14c344d5076",
+      "template": "3d6a2ec375be1bc0487020a7e4a2c14c344d5076"
     },
     ".claude/skills/list-pending-work/SKILL.md": {
-      "hash": "c2257f3245d13bfd5e02394861f75a252bd3dbb6",
-      "template": "c2257f3245d13bfd5e02394861f75a252bd3dbb6"
+      "hash": "275ab02cc1d0d58564befa383f329533eeea9abe",
+      "template": "275ab02cc1d0d58564befa383f329533eeea9abe"
     },
     ".github/skills/list-pending-work/SKILL.md": {
-      "hash": "c2257f3245d13bfd5e02394861f75a252bd3dbb6",
-      "template": "c2257f3245d13bfd5e02394861f75a252bd3dbb6"
+      "hash": "275ab02cc1d0d58564befa383f329533eeea9abe",
+      "template": "275ab02cc1d0d58564befa383f329533eeea9abe"
     },
     ".claude/skills/work-while-waiting/SKILL.md": {
-      "hash": "e58e9a850d0be341cfa5ff72c824a8e1a62fc2e0",
-      "template": "e58e9a850d0be341cfa5ff72c824a8e1a62fc2e0"
+      "hash": "94449ad2777a636782053324a2621c9b9346c7b3",
+      "template": "94449ad2777a636782053324a2621c9b9346c7b3"
     },
     ".github/skills/work-while-waiting/SKILL.md": {
-      "hash": "e58e9a850d0be341cfa5ff72c824a8e1a62fc2e0",
-      "template": "e58e9a850d0be341cfa5ff72c824a8e1a62fc2e0"
+      "hash": "94449ad2777a636782053324a2621c9b9346c7b3",
+      "template": "94449ad2777a636782053324a2621c9b9346c7b3"
     },
     ".claude/skills/work-monitor/SKILL.md": {
-      "hash": "e00497655f7ca0d58a60d3dc80123597bac2077b",
-      "template": "e00497655f7ca0d58a60d3dc80123597bac2077b"
+      "hash": "29905be8d0995425770230ff25ef70d6ecfd8c89",
+      "template": "29905be8d0995425770230ff25ef70d6ecfd8c89"
     },
     ".github/skills/work-monitor/SKILL.md": {
-      "hash": "e00497655f7ca0d58a60d3dc80123597bac2077b",
-      "template": "e00497655f7ca0d58a60d3dc80123597bac2077b"
+      "hash": "29905be8d0995425770230ff25ef70d6ecfd8c89",
+      "template": "29905be8d0995425770230ff25ef70d6ecfd8c89"
     },
     ".claude/scripts/activity_log.ps1": {
       "hash": "886c92cda9fdb2f3246e0ed2c4642b9664e1e93f",
@@ -631,8 +628,332 @@
       "template": "d824aaafb0d658f876a27a006186ebc6e2527e61"
     },
     ".claude/scripts/ACTIVITY-LOG.md": {
-      "hash": "cb7d5493020abab97ea023d3ca77c578faea4d04",
-      "template": "cb7d5493020abab97ea023d3ca77c578faea4d04"
+      "hash": "869f2ec69dbb15c5ec6157dd0c7f945e9994e839",
+      "template": "869f2ec69dbb15c5ec6157dd0c7f945e9994e839"
+    },
+    ".claude/rules/tool_retry.md": {
+      "hash": "6f06ce4f3f61fe9280c679dbe387996f2750f9af",
+      "template": "6f06ce4f3f61fe9280c679dbe387996f2750f9af"
+    },
+    ".claude/rules/discussion_first.md": {
+      "hash": "407c62d612fcef31c26fad96f3c417b73b647d8b",
+      "template": "407c62d612fcef31c26fad96f3c417b73b647d8b"
+    },
+    ".claude/rules/violation_response.md": {
+      "hash": "655584191af98163e2795b612430d0be1bf384e4",
+      "template": "655584191af98163e2795b612430d0be1bf384e4"
+    },
+    ".claude/rules/list_pending_work.md": {
+      "hash": "01f2205ab44b24f86aa378da75ce75f170fd8e4b",
+      "template": "01f2205ab44b24f86aa378da75ce75f170fd8e4b"
+    },
+    ".claude/rules/cross_repo_guard.md": {
+      "hash": "cce4d417d0e147044652d3d2cfb03526410f1e08",
+      "template": "cce4d417d0e147044652d3d2cfb03526410f1e08"
+    },
+    ".claude/rules/commit_conventions.md": {
+      "hash": "99565822e54c392f6c2acce287bc619514152b52",
+      "template": "99565822e54c392f6c2acce287bc619514152b52"
+    },
+    ".claude/rules/plan_quality_gate.md": {
+      "hash": "1eea2c763ae6b7474170ea1a195ba10b60faff72",
+      "template": "1eea2c763ae6b7474170ea1a195ba10b60faff72"
+    },
+    ".claude/rules/pr_merge_approval.md": {
+      "hash": "9105bc14c95a78b9256975d268d3234a7366432b",
+      "template": "9105bc14c95a78b9256975d268d3234a7366432b"
+    },
+    ".claude/rules/tool_moments.md": {
+      "hash": "af2727d64ecf3ce67264dc9bedb1cc9e98d92cb0",
+      "template": "af2727d64ecf3ce67264dc9bedb1cc9e98d92cb0"
+    },
+    ".claude/rules/no_fabrication.md": {
+      "hash": "485392516308046efd2f10e96558538d7ce99196",
+      "template": "485392516308046efd2f10e96558538d7ce99196"
+    },
+    ".claude/rules/task_assessment.md": {
+      "hash": "e510abc46aed5c32902d1f5ce0ef2d529670f922",
+      "template": "e510abc46aed5c32902d1f5ce0ef2d529670f922"
+    },
+    ".claude/rules/branch_before_edit.md": {
+      "hash": "cf6c967a02524dea8c92b14c276df31e1c6b7540",
+      "template": "cf6c967a02524dea8c92b14c276df31e1c6b7540"
+    },
+    ".claude/rules/compaction_stop.md": {
+      "hash": "d8b8e36378ce74ae6fb51c3574f57054cf6c7a76",
+      "template": "d8b8e36378ce74ae6fb51c3574f57054cf6c7a76"
+    },
+    ".claude/rules/focus_mode.md": {
+      "hash": "ecd48a4a5d2355e346fe9e73477c337ed5adb105",
+      "template": "ecd48a4a5d2355e346fe9e73477c337ed5adb105"
+    },
+    ".claude/rules/knowledge_before_framework_code.md": {
+      "hash": "14b90a0c0c1ab340acb2f1a968523d05f24d4314",
+      "template": "14b90a0c0c1ab340acb2f1a968523d05f24d4314"
+    },
+    ".claude/rules/no_silent_tool_loss.md": {
+      "hash": "0a7e6b37e2440b569acbce84fe94b3ea44b338e2",
+      "template": "0a7e6b37e2440b569acbce84fe94b3ea44b338e2"
+    },
+    ".claude/rules/report_what_you_examined.md": {
+      "hash": "7a0b80a644175ed7287ed52989a9930eb7c2f503",
+      "template": "7a0b80a644175ed7287ed52989a9930eb7c2f503"
+    },
+    ".claude/rules/self_review.md": {
+      "hash": "41474e87328d7a274e07f8d07f2f02a6f25eaf6b",
+      "template": "41474e87328d7a274e07f8d07f2f02a6f25eaf6b"
+    },
+    ".claude/rules/write_for_the_reader.md": {
+      "hash": "5da178b50c35bbe388e353a6dc0d512e6527ecfa",
+      "template": "5da178b50c35bbe388e353a6dc0d512e6527ecfa"
+    },
+    ".claude/rules/external_tool_state_change.md": {
+      "hash": "ece6ee1914b7c7244980b0533ec3becd62bf3099",
+      "template": "ece6ee1914b7c7244980b0533ec3becd62bf3099"
+    },
+    ".claude/rules/production_is_read_only.md": {
+      "hash": "7f29fcf474488899cd0716c4e8cee5c62f68b1a6",
+      "template": "7f29fcf474488899cd0716c4e8cee5c62f68b1a6"
+    },
+    ".claude/rules/no_personal_data_recorded.md": {
+      "hash": "b83c5e388b0658da136b67b250c93a79bf2475fd",
+      "template": "b83c5e388b0658da136b67b250c93a79bf2475fd"
+    },
+    ".claude/rules/answer_before_you_ask.md": {
+      "hash": "174dd606fd1812ea5f652084928af5a3ef6f4219",
+      "template": "174dd606fd1812ea5f652084928af5a3ef6f4219"
+    },
+    ".claude/rules/bounded_search.md": {
+      "hash": "a5ebf38d449b1f2b171e30b358c1ae05e855f560",
+      "template": "a5ebf38d449b1f2b171e30b358c1ae05e855f560"
+    },
+    ".claude/rules/work_while_waiting.md": {
+      "hash": "05f03116418ecb92e1db7067bfa3a1bfee0804ec",
+      "template": "05f03116418ecb92e1db7067bfa3a1bfee0804ec"
+    },
+    ".claude/rules/trace_before_you_claim.md": {
+      "hash": "58665ae1182fe35e526085cdda19f8d06d843a4a",
+      "template": "58665ae1182fe35e526085cdda19f8d06d843a4a"
+    },
+    ".claude/skills/housekeeping/references/steps-check.md": {
+      "hash": "7915da83ec982a0cf4f5adfd78cfc454145b91be",
+      "template": "7915da83ec982a0cf4f5adfd78cfc454145b91be"
+    },
+    ".github/skills/housekeeping/references/steps-check.md": {
+      "hash": "7915da83ec982a0cf4f5adfd78cfc454145b91be",
+      "template": "7915da83ec982a0cf4f5adfd78cfc454145b91be"
+    },
+    ".claude/skills/housekeeping/references/steps-triage.md": {
+      "hash": "194fdca7d141fe1c449fd9a088e83e8d4065c87d",
+      "template": "194fdca7d141fe1c449fd9a088e83e8d4065c87d"
+    },
+    ".github/skills/housekeeping/references/steps-triage.md": {
+      "hash": "194fdca7d141fe1c449fd9a088e83e8d4065c87d",
+      "template": "194fdca7d141fe1c449fd9a088e83e8d4065c87d"
+    },
+    ".claude/skills/initialize/references/steps.md": {
+      "hash": "ed79db9022ecb3d0a884c3ba8385cee67a051e0a",
+      "template": "ed79db9022ecb3d0a884c3ba8385cee67a051e0a"
+    },
+    ".github/skills/initialize/references/steps.md": {
+      "hash": "ed79db9022ecb3d0a884c3ba8385cee67a051e0a",
+      "template": "ed79db9022ecb3d0a884c3ba8385cee67a051e0a"
+    },
+    ".claude/skills/shutdown/references/steps-gather.md": {
+      "hash": "6454525a8ed52ab4d0fae1f9949e750a24e3ba65",
+      "template": "6454525a8ed52ab4d0fae1f9949e750a24e3ba65"
+    },
+    ".github/skills/shutdown/references/steps-gather.md": {
+      "hash": "6454525a8ed52ab4d0fae1f9949e750a24e3ba65",
+      "template": "6454525a8ed52ab4d0fae1f9949e750a24e3ba65"
+    },
+    ".claude/skills/shutdown/references/steps-write.md": {
+      "hash": "2ffd740bd6c13aee04132f2081794a59614d7374",
+      "template": "2ffd740bd6c13aee04132f2081794a59614d7374"
+    },
+    ".github/skills/shutdown/references/steps-write.md": {
+      "hash": "2ffd740bd6c13aee04132f2081794a59614d7374",
+      "template": "2ffd740bd6c13aee04132f2081794a59614d7374"
+    },
+    ".claude/skills/memory-page/SKILL.md": {
+      "hash": "a3393f8e70c89254c4f71e4ecb6df1ed87f977a3",
+      "template": "a3393f8e70c89254c4f71e4ecb6df1ed87f977a3"
+    },
+    ".claude/skills/pr-merge-approval/references/azure-devops.md": {
+      "hash": "b13f9c67a1aa90a556ec87d065538c389d2d9e8c",
+      "template": "b13f9c67a1aa90a556ec87d065538c389d2d9e8c"
+    },
+    ".github/skills/pr-merge-approval/references/azure-devops.md": {
+      "hash": "b13f9c67a1aa90a556ec87d065538c389d2d9e8c",
+      "template": "b13f9c67a1aa90a556ec87d065538c389d2d9e8c"
+    },
+    "docs/rules-rationale/tool_retry.md": {
+      "hash": "9e0a0bfac3675ace53d9e4dfa468aa8f09f70b11",
+      "template": "9e0a0bfac3675ace53d9e4dfa468aa8f09f70b11"
+    },
+    ".claude/scripts/docgen/generate_docs.py": {
+      "hash": "5370f10b81eb413b9b4f97b5903de43309d4c8fe",
+      "template": "5370f10b81eb413b9b4f97b5903de43309d4c8fe"
+    },
+    ".claude/scripts/docgen/core.py": {
+      "hash": "d6234ae43a736034fa77f804852edc3d977ac8cd",
+      "template": "d6234ae43a736034fa77f804852edc3d977ac8cd"
+    },
+    ".claude/scripts/docgen/roadmap.py": {
+      "hash": "3adafe8fab4641d57f67d90d623b8e2159345e2c",
+      "template": "3adafe8fab4641d57f67d90d623b8e2159345e2c"
+    },
+    ".claude/scripts/docgen/assets/common.css": {
+      "hash": "65db681d7fdfe74d983f9caa28a9f58de26a517b",
+      "template": "65db681d7fdfe74d983f9caa28a9f58de26a517b"
+    },
+    ".claude/scripts/docgen/assets/roadmap.css": {
+      "hash": "86fbd450231f798b4b0d6f287a52375817ccbe82",
+      "template": "86fbd450231f798b4b0d6f287a52375817ccbe82"
+    },
+    ".claude/scripts/docgen/assets/roadmap.js": {
+      "hash": "fd62bc16622ff936f0854fe0049058bfbf5e666d",
+      "template": "fd62bc16622ff936f0854fe0049058bfbf5e666d"
+    },
+    ".claude/scripts/docgen/assets/roadmap.body.html": {
+      "hash": "3c62c8ae1d972d3f07a0b27b753759d484066afd",
+      "template": "3c62c8ae1d972d3f07a0b27b753759d484066afd"
+    },
+    ".claude/scripts/docgen/system_map.py": {
+      "hash": "0e8a6e22d65d6e0538d6c7e60e4e271d8ac54b2b",
+      "template": "0e8a6e22d65d6e0538d6c7e60e4e271d8ac54b2b"
+    },
+    ".claude/scripts/docgen/assets/system_map.css": {
+      "hash": "0e85fbaaa5364ca0d76bf73275162669ff762757",
+      "template": "0e85fbaaa5364ca0d76bf73275162669ff762757"
+    },
+    ".claude/scripts/docgen/assets/system_map.js": {
+      "hash": "43525b97e75ce4c14a5dd8f6e4e406de4dc70a7e",
+      "template": "43525b97e75ce4c14a5dd8f6e4e406de4dc70a7e"
+    },
+    ".claude/scripts/docgen/assets/system_map.body.html": {
+      "hash": "0d7cddf9ba998eb4035e9a067e9fa215c826b7d8",
+      "template": "0d7cddf9ba998eb4035e9a067e9fa215c826b7d8"
+    },
+    ".claude/scripts/docgen/memory_page.py": {
+      "hash": "3ca6c315f869ede41815eb930d6e71f1e03ef57f",
+      "template": "3ca6c315f869ede41815eb930d6e71f1e03ef57f"
+    },
+    ".claude/scripts/docgen/assets/memory_page.css": {
+      "hash": "9eb5cd6decea2015d541ed995157e6b7026e6a60",
+      "template": "9eb5cd6decea2015d541ed995157e6b7026e6a60"
+    },
+    ".claude/scripts/docgen/assets/memory_page.js": {
+      "hash": "db80db65784866cd58612bc30e4adee4aca7be86",
+      "template": "db80db65784866cd58612bc30e4adee4aca7be86"
+    },
+    ".github/hooks/waiting-check.json": {
+      "hash": "09da5f0c05f9f9ba82be5e9da3add8f98c720bb5",
+      "template": "09da5f0c05f9f9ba82be5e9da3add8f98c720bb5"
+    },
+    ".claude/scripts/run_register.ps1": {
+      "hash": "9f59e8083e997660279287cb9ef7403234a097eb",
+      "template": "9f59e8083e997660279287cb9ef7403234a097eb"
+    },
+    ".claude/scripts/tests/test_run_register.ps1": {
+      "hash": "cac9b94dc42918788eca44005f3b4d3f0ecc6eba",
+      "template": "cac9b94dc42918788eca44005f3b4d3f0ecc6eba"
+    },
+    ".claude/scripts/RUN-REGISTER.md": {
+      "hash": "7cf30014f8998ec26178c52ed027bad2a616cc70",
+      "template": "7cf30014f8998ec26178c52ed027bad2a616cc70"
+    },
+    ".claude/scripts/statusline/statusline.ps1": {
+      "hash": "f4b3097bd60b5e237cb77261f0fc408c7109a3c9",
+      "template": "f4b3097bd60b5e237cb77261f0fc408c7109a3c9"
+    },
+    ".claude/scripts/statusline/statusline.sh": {
+      "hash": "58610b8101a1d6753eaae4d76c2e350b61804b7a",
+      "template": "58610b8101a1d6753eaae4d76c2e350b61804b7a"
+    },
+    ".claude/scripts/statusline/statusline-plus.ps1": {
+      "hash": "aeda7558804ae96da1eda66b7451d58b5dbad2ae",
+      "template": "aeda7558804ae96da1eda66b7451d58b5dbad2ae"
+    },
+    ".claude/scripts/statusline/STATUSLINE.md": {
+      "hash": "73ae9f488d4bd72bcfcbeed9187bd839468cfec2",
+      "template": "73ae9f488d4bd72bcfcbeed9187bd839468cfec2"
+    },
+    ".claude/scripts/statusline/tests/test_statusline.ps1": {
+      "hash": "1690f0cbeae143dda5bf0d7e83e9a1f6ac7ff3d9",
+      "template": "1690f0cbeae143dda5bf0d7e83e9a1f6ac7ff3d9"
+    },
+    ".claude/scripts/statusline/tests/test_statusline.sh": {
+      "hash": "8ae72f74e1f96d5590ef342c9693a3c4faca3915",
+      "template": "8ae72f74e1f96d5590ef342c9693a3c4faca3915"
+    },
+    ".claude/scripts/statusline/tests/test_statusline_plus.ps1": {
+      "hash": "4bdcee5d5d0c3bf454daf541252aede43ffd8849",
+      "template": "4bdcee5d5d0c3bf454daf541252aede43ffd8849"
+    },
+    ".claude/rules/testing.md": {
+      "hash": "dcbffd7c7c7b6dede5ca4f945c0a7d268f711124",
+      "template": "dcbffd7c7c7b6dede5ca4f945c0a7d268f711124"
+    },
+    ".claude/rules/security.md": {
+      "hash": "4b4387b442c9cadab14e5ca69fbf7b18be2a554c",
+      "template": "4b4387b442c9cadab14e5ca69fbf7b18be2a554c"
+    },
+    ".claude/rules/documentation.md": {
+      "hash": "7e94257feed866011c0a9e23d8ebc2b033397fbc",
+      "template": "7e94257feed866011c0a9e23d8ebc2b033397fbc"
+    },
+    ".claude/rules/look_before_you_write.md": {
+      "hash": "45228a805aa9c5507297f155cdef5225a4edc574",
+      "template": "45228a805aa9c5507297f155cdef5225a4edc574"
+    },
+    ".claude/rules/name_from_concept.md": {
+      "hash": "cc53450286e1876f687923aebad1d44180fcb737",
+      "template": "cc53450286e1876f687923aebad1d44180fcb737"
+    },
+    "docs/process/FEATURE_MANUALS.md": {
+      "hash": "af362633b4a01088d5c40002a2129dac38166863",
+      "template": "af362633b4a01088d5c40002a2129dac38166863"
+    },
+    "docs/rules-rationale/documentation.md": {
+      "hash": "52861be435daa52e75464d4d0524604833af3934",
+      "template": "52861be435daa52e75464d4d0524604833af3934"
+    },
+    ".claude/scripts/shell_write_guard.ps1": {
+      "hash": "a68ee0de0b72197405722b3725127bf6edc24f32",
+      "template": "a68ee0de0b72197405722b3725127bf6edc24f32"
+    },
+    ".claude/scripts/tests/test_shell_write_guard.ps1": {
+      "hash": "6cf6fac4c222a17f847597e4552eaf1203e1fa37",
+      "template": "6cf6fac4c222a17f847597e4552eaf1203e1fa37"
+    },
+    ".claude/scripts/SHELL-WRITE-GUARD.md": {
+      "hash": "cebd0a8867becc3b3059e0c18a9e79e17ff58fa1",
+      "template": "cebd0a8867becc3b3059e0c18a9e79e17ff58fa1"
+    },
+    ".claude/scripts/guard_dispatch.ps1": {
+      "hash": "dd466fb44c84aff35e158a31db3507d8476028bd",
+      "template": "dd466fb44c84aff35e158a31db3507d8476028bd"
+    },
+    ".claude/scripts/tests/test_guard_dispatch.ps1": {
+      "hash": "78a05c0f8637aeffa51d88d334b2ca2fd011379e",
+      "template": "78a05c0f8637aeffa51d88d334b2ca2fd011379e"
+    },
+    ".claude/scripts/GUARD-DISPATCH.md": {
+      "hash": "aa1e2331a0baabc8fdc084fb2290fde5d589d95e",
+      "template": "aa1e2331a0baabc8fdc084fb2290fde5d589d95e"
+    },
+    ".claude/scripts/watch_agent.sh": {
+      "hash": "ae691783ac58d0cffb69d9c00719a5c66dff5aa3",
+      "template": "ae691783ac58d0cffb69d9c00719a5c66dff5aa3"
+    },
+    ".claude/scripts/tests/test_watch_agent.sh": {
+      "hash": "f89afea599ce4ce67a6ee3c3dcd0e4a6f7cccb0c",
+      "template": "f89afea599ce4ce67a6ee3c3dcd0e4a6f7cccb0c"
+    },
+    ".claude/scripts/AGENT-WATCHER.md": {
+      "hash": "8cd46e6f40327b4b8b67097f00ec4d329be5577b",
+      "template": "8cd46e6f40327b4b8b67097f00ec4d329be5577b"
     }
   },
   "preflight": {
@@ -646,8 +967,7 @@
     "graphify": {
       "check": "uv --version",
       "outcome": "present",
-      "runtime_version": "uv 0.10.6",
-      "project_setup": "skipped"
+      "runtime_version": "0.10.6"
     }
   }
 }

@@ -15,3 +15,11 @@ style, rather than switching the format silently; recording the answer in `AGENT
 asked again. Keeping the team's style costs one thing: `/changelog` sorts commits by their Conventional
 Commits type, so a project that keeps its own style gets its commits under *Unsorted* — the skill's
 "most of the range is Unsorted" path handles that, and says so.
+
+
+## Moved out of the rule in 0.310.0
+
+Verbatim, to make room in the always-loaded text (`TODO.md` M4). The end of the rule:
+
+Add a body (after a blank line) when the change needs a *why*. Flag a breaking change with `!` after the
+type/scope (`feat(api)!: …`) or a `BREAKING CHANGE:` footer.

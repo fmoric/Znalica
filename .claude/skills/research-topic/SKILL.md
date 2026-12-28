@@ -46,7 +46,8 @@ Write `docs/research/<topic>.md` (slugify the topic for the filename; create `do
 - **Findings** — the substance, each with a verdict: ✅ verified (cited) / 🟠 needs care / ❓ to-confirm.
 - **Open questions** — what's unresolved or needs a human decision.
 - **Sources** — clickable links to every source actually used.
-Match the depth set in step 1.
+Match the depth set in step 1. Then re-read the finished brief whole against its sources (`self-review`), and end the
+report with the brief's path, what that review found, and the next step (0.261.0).
 
 ## 5 — Optionally propose it to a knowledge base
 Only if it adds value and the user wants it, and only once the brief is **verified (not a draft)**: follow the

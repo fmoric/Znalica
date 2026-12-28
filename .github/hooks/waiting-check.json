@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "hooks": {
+    "agentStop": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \".claude/scripts/waiting_check.ps1\"; exit 0",
+        "bash": "command -v powershell.exe >/dev/null 2>&1 && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/waiting_check.ps1 || true",
+        "cwd": ".",
+        "timeoutSec": 20
+      }
+    ],
+    "subagentStop": [
+      {
+        "type": "command",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File \".claude/scripts/waiting_check.ps1\"; exit 0",
+        "bash": "command -v powershell.exe >/dev/null 2>&1 && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/waiting_check.ps1 || true",
+        "cwd": ".",
+        "timeoutSec": 20
+      }
+    ]
+  }
+}

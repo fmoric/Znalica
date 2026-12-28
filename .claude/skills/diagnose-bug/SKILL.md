@@ -64,20 +64,27 @@ before the next edit. Step 6 still stops you at the third failed fix.
 
 ## 4 — Fix the cause where it lives
 
+Before you propose or choose a fix that rests on how a framework or library behaves, look that behaviour up too, not
+only the cause: `trace_before_you_claim` says what the proposal then names (0.211.2).
+
 Find every caller of the code you are about to change, then fix the defect once, at its source — not a guard
 at each place the symptom shows. If the fix changes a contract, those callers are part of the change.
 
 ## 5 — Prove it
 
 Add a regression test that fails without the fix and passes with it, at the boundary where the bug was visible.
-Remove temporary logging. Run that test, and any test an earlier run showed failing, by name until they pass. Where
-the fix changes a contract, also run its callers' tests by name, so a failure the fix moved elsewhere shows (step 6
-needs it). Then commit. A fix that breaks another test is not done.
+**Where the fix rests on how an external format, standard or platform defines the input** (0.211.3), look for an
+official example, or a real one you were given (never asked for from production; personal data replaced before it is
+committed, `no_personal_data_recorded`), and base the test on it; cut it down or vary it as the bug needs and say what
+you changed. If you looked and found neither, use your own, and say so in the report with where you looked: a test
+built on an assumption cannot disprove it.
+Remove temporary logging. Run that test, and any test an earlier run showed failing, by name until they pass. A
+contract's callers are the gate run's (`docs/process/PR_GATES_PRECHECK.md`). Then commit. A fix that breaks another test is not done.
 
 The full suite need not run after each fix: a full run on a commit that more commits will follow is usually
 wasted, and a full-suite run is never yours to start: it needs the user's yes for that run (`AGENTS.md`). When the
 work is done and headed for a pull request, take it through `AGENTS.md` → *Gates on each pull request*, which
-decides the rebase, the pre-check and the ask for the full run. When it is not, run the pre-check's selection and
+decides the rebase, the pre-check and the ask for the full run. When it is not, run the pre-check (your change's own tests, by name) and
 report; say that the full suite was not run.
 
 ## 6 — After three failed fixes, stop
@@ -88,7 +95,9 @@ and reports this to its caller instead.
 
 ## Report
 
-The cause (place and mechanism), the observation that confirmed it, the fix, and the test that guards it. If
+The cause (place and mechanism), the observation that confirmed it, the fix, and the test that guards it (where step 5
+asks for an example: whether its input is official, real or your own); where the
+cause or the fix rests on framework or library behaviour, its curated source, or *silent* or *unreachable*. If
 it is unresolved: which hypotheses are eliminated, what each check showed, and the next check.
 
 *Approach adapted from [Superpowers' systematic-debugging skill](https://github.com/obra/superpowers/tree/main/skills/systematic-debugging)
