@@ -30,14 +30,32 @@ form: a title, one line saying what the file is, `## [Unreleased]`, then release
 
 ## 2 — Find the range
 
-Start from the **newest** of these, and say which one you used:
+Start from the **first** of these that is there, and say which one you used. A release tag can be newer than the marker and still skip a change that landed beside the release:
 
 1. The marker this skill keeps directly under `## [Unreleased]`: `<!-- changelog: through <full sha> -->`.
 2. The latest version tag (`git describe --tags --abbrev=0`).
 3. The last commit that changed the changelog file (`git log -1 --format=%H -- <file>`).
 
 None of them → the whole history; for a long one, ask before writing more than the last release's worth.
-Read the range with bodies: `git log --no-merges --format='%H%x09%s%n%b%x1e' <start>..HEAD`. **Count the
+
+**The range ends at `<end>`.** `<default>` is the branch that pull requests target: the integration branch where the project has one, else the remote's default branch.
+On `<default>`, `<end>` is `HEAD`. On any other branch, it is the commit where that branch left `<default>`: `git fetch <remote>`, then
+`git merge-base HEAD <remote>/<default>` (no remote: the local one). That commit stays when the branch is squashed or rebased at its
+merge; the branch's own commits do not (0.322.0). So **the branch's own change is listed by the next run**, not this one: say so in the report.
+**Release mode reads the branch's own commits too** (`<end>..HEAD`), since a release holds its own change; the marker still names `<end>`.
+
+**The marker's commit must be in the range's history:** `git merge-base --is-ancestor <marker> <end>`. It fails (an older run marked a branch that was then
+squashed) → start from `git merge-base <marker> <end>`, and say so. That fails too (the commit is gone) →
+look for an older marker in the file's own history, and start from the newest that is in the range's history:
+
+```bash
+git log --format=%H <end> -- <file> | while read c; do git show "$c:<file>" 2>/dev/null | sed -n 's/.*changelog: through \([0-9a-f]\{40\}\).*/\1/p' | head -1; done \
+  | while read m; do git merge-base --is-ancestor "$m" <end> 2>/dev/null && { echo "$m"; break; }; done
+```
+
+It starts further back than needed, and *Already listed* (section 4) keeps the entries single. Nothing printed → the next source in the list above, and say that older changes may be missing.
+
+Read the range with bodies: `git log --no-merges --format='%H%x09%s%n%b%x1e' <start>..<end>`. **Count the
 commits read** — the report states it.
 
 ## 3 — Sort each commit
@@ -56,7 +74,7 @@ Use the [Conventional Commits](https://www.conventionalcommits.org/) types (`<ty
 
 **Most of the range is Unsorted** — the history predates Conventional Commits. Do not list hundreds of
 lines for the user to place. Say how many there are and ask: sort the last release's worth together, or
-start the changelog here (an empty *Unreleased* whose marker is `HEAD`, with one line saying earlier history
+start the changelog here (an empty *Unreleased* whose marker is `<end>`, with one line saying earlier history
 is in git) and let the commits from now on fill it.
 
 **A specs repository** (functional specs and processes rather than code): `docs` commits *are* the content.
@@ -68,9 +86,12 @@ records one.
 One line per change, in words a user can act on: what is different for them, not how it was built. Each
 line ends with its commit (short hash, linked when the remote is known) or its pull request; several
 commits for one change become one line with all of them. **Use only what the subject and body say** — no
-effect, no reason, no issue number that the commit does not state. Then move the marker to `HEAD`.
+effect, no reason, no issue number that the commit does not state. Then move the marker to `<end>`'s full sha.
 
-Already listed (the commit is linked somewhere in the file) → skip it, so a re-run never duplicates.
+Already listed (the commit is linked somewhere in the file) → skip it, so a re-run never duplicates. **Listed under a commit that is not in `<end>`'s history**, with the
+same change as one in the range (its branch was squashed) → correct that link; add no second line.
+
+**Where to commit it:** `pr-merge-approval`, *List changes ride with the work*: no pull request for the changelog alone while other work goes on.
 
 ## 5 — Release mode: `release [version]`
 

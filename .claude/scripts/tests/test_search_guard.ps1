@@ -48,11 +48,77 @@ $bashWithHeredoc = "bash <<'EOF'`nfind / -name x.dll`nEOF"
 $timeoutBashHeredoc = "timeout 5 bash -s <<EOF`ncd / && find . -name x`nEOF"
 $catWithHeredoc = "cat <<'EOF'`nfind / -name x`nEOF"
 $bashCHeredoc = "bash -c 'cat > f.txt' <<'EOF'`nfind / -name x`nEOF"
+$pyHeredoc = "python - <<'EOF'`nprint(1)`nEOF"
+$pyComment = "# feed python - from a pipe`ncat s.py | python -"
+$pyHereString = "@'`n# usage: python - file`nprint(1)`n'@ | python -"
+$pyCase = "case `"`$1`" in`n  python -) echo x;;`nesac"
+$pyAnsiC = "git commit -m `$'don\'t start`npython - alone'"
+$pyHeredocDash = "cd /c/VS && uv run python - a b <<-EOF`n`tprint(1)`n`tEOF"
 $arithShift = "echo `$((1<<2))`nfind / -name x"
 $bashOptHeredoc = "bash -euo pipefail <<'EOF'`nfind / -name x`nEOF"
 
 # tool, command, expected, where the case comes from ('brief' = the issue's test matrix)
 $cases = @(
+    # --- 0.250.0: an interpreter that waits for a program nobody sends
+    @('B', 'python -', 'deny', 'waiting'),
+    @('B', 'python3 -', 'deny', 'waiting'),
+    @('B', 'cd /c/VS && python -', 'deny', 'waiting'),
+    @('B', 'timeout 8 python - ; echo done', 'deny', 'waiting'),
+    @('B', 'PYTHONUTF8=1 python -u -X utf8 -', 'deny', 'waiting'),
+    @('B', '.venv/Scripts/python.exe -', 'deny', 'waiting'),
+    @('B', 'py -3.12 -', 'deny', 'waiting'),
+    @('B', 'uv run --with rich python -', 'deny', 'waiting'),
+    @('B', 'python - </dev/null', 'deny', 'waiting'),
+    @('B', 'python - 2>&1 | tail -5', 'deny', 'waiting'),
+    @('B', 'false || python -', 'deny', 'waiting'),
+    @('B', 'bash -c "python -"', 'deny', 'waiting'),
+    @('B', 'node -', 'deny', 'waiting'),
+    @('B', 'node --input-type=module -', 'deny', 'waiting'),
+    @('P', 'python -', 'deny', 'waiting'),
+    @('P', '& "C:\Python314\python.exe" -', 'deny', 'waiting'),
+    @('P', 'cmd /c "python -"', 'deny', 'waiting'),
+    @('B', 'python - < script.py', 'allow', 'waiting'),
+    @('B', 'cat script.py | python -', 'allow', 'waiting'),
+    @('B', 'cat script.py | (cd /c/VS && python -)', 'allow', 'waiting'),
+    @('B', 'echo x | bash -c "python -"', 'allow', 'waiting'),
+    @('B', 'python - <<< "print(1)"', 'allow', 'waiting'),
+    @('B', 'python -c "print(1)" -', 'allow', 'waiting'),
+    @('B', 'python -m json.tool -', 'allow', 'waiting'),
+    @('B', 'python tool.py -', 'allow', 'waiting'),
+    @('B', 'python -V', 'allow', 'waiting'),
+    @('B', 'echo "python -"', 'allow', 'waiting'),
+    @('B', 'git commit -m "never run python - alone"', 'allow', 'waiting'),
+    @('B', 'node -e "1" -', 'allow', 'waiting'),
+    @('B', 'node app.js -', 'allow', 'waiting'),
+    @('P', 'Get-Content s.py | python -', 'allow', 'waiting'),
+    @('P', 'python tool.py -', 'allow', 'waiting'),
+    @('cb', 'python -', 'allow', 'waiting'),
+    @('cp', 'python -', 'allow', 'waiting'),
+    @('B', 'which python - ', 'allow', 'waiting'),
+    @('B', 'python - < "/dev/null"', 'deny', 'waiting'),
+    @('B', 'uv run --python python3.12 python -', 'deny', 'waiting'),
+    @('B', 'uv run --no-sync python -', 'deny', 'waiting'),
+    @('B', 'echo "python version - 3.12"; cat s.py | python -', 'allow', 'waiting'),
+    @('B', 'echo "node - smoke test" && printf "1" | node -', 'allow', 'waiting'),
+    @('P', 'Write-Host ''python version - ok''; Get-Content s.py | python -', 'allow', 'waiting'),
+    @('B', 'function run { python - "$@"; }; cat s.py | run a', 'allow', 'waiting'),
+    @('B', 'run() ( python - ); cat s.py | run', 'allow', 'waiting'),
+    @('B', 'PY=(uv run python -); echo "print(1)" | "${PY[@]}"', 'allow', 'waiting'),
+    @('B', 'echo "print(1)" > >(python -)', 'allow', 'waiting'),
+    @('B', 'coproc python -; echo "print(1)" >&"${COPROC[1]}"', 'allow', 'waiting'),
+    @('P', '$run = { python - }; Get-Content s.py | & $run', 'allow', 'waiting'),
+    @('B', 'uv run tool.py --lang python -', 'allow', 'waiting'),
+    @('B', 'uv run pytest -k python - x', 'allow', 'waiting'),
+    @('B', 'uv run -m mytool python -', 'allow', 'waiting'),
+    @('B', 'node --eval="1" -', 'allow', 'waiting'),
+    @('B', 'node --version -', 'allow', 'waiting'),
+    @('B', 'python --version -', 'allow', 'waiting'),
+    @('B', $pyComment, 'allow', 'waiting'),
+    @('P', $pyHereString, 'allow', 'waiting'),
+    @('B', $pyCase, 'allow', 'waiting'),
+    @('B', $pyAnsiC, 'allow', 'waiting'),
+    @('B', $pyHeredoc, 'allow', 'waiting'),
+    @('B', $pyHeredocDash, 'allow', 'waiting'),
     # --- the brief's matrix: must block
     @('B', 'find / -name x.dll', 'deny', 'brief'),
     @('B', 'find / -iname ''*.al'' -path "*Program Files*"', 'deny', 'brief'),
@@ -279,7 +345,7 @@ function Get-HookCommandSource {
             $hooks = (Get-Content -Raw -LiteralPath $settings | ConvertFrom-Json).hooks
             $commands = @(foreach ($entry in @($hooks.PreToolUse) + @($hooks.SessionStart)) {
                 foreach ($h in @($entry.hooks)) { [string]$h.command } })
-            if ($commands -match 'search_guard\.ps1') { return @{ Origin = '.claude/settings.json'; Commands = $commands } }
+            if ($commands -match 'search_guard\.ps1|guard_dispatch\.ps1') { return @{ Origin = '.claude/settings.json'; Commands = $commands } }
         } catch { }
     }
     $doc = Join-Path $scripts '..\..\..\..\skills\deliver-packet\search-guard.md'
@@ -354,14 +420,19 @@ function Invoke-HookShape([string]$Exe, [string[]]$Arguments, [string]$Cwd, [str
 }
 
 $source = Get-HookCommandSource
-if (-not $source -or -not ($source.Commands -match 'search_guard\.ps1')) {
-    Write-Output 'SKIP  [hook-command] no search_guard.ps1 entry in .claude/settings.json beside the scripts, and no deliver-packet search-guard.md - not checked'
+if (-not $source -or -not ($source.Commands -match 'search_guard\.ps1|guard_dispatch\.ps1')) {
+    Write-Output 'SKIP  [hook-command] no search_guard.ps1 or guard_dispatch.ps1 entry in .claude/settings.json beside the scripts, and no deliver-packet search-guard.md - not checked'
 } else {
     $hookProject = Join-Path ([IO.Path]::GetTempPath()) ('search-guard-hook-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $hookScripts = Join-Path $hookProject '.claude\scripts'
     [void](New-Item -ItemType Directory -Force -Path $hookScripts)
     try {
         Copy-Item -LiteralPath $Guard -Destination (Join-Path $hookScripts 'search_guard.ps1')
+        # 0.269.0: the entry starts guard_dispatch.ps1, which runs this guard: beside it in a project, in the library its own folder
+        foreach ($d in @((Split-Path -Parent $Guard), (Join-Path (Split-Path -Parent (Split-Path -Parent $Guard)) 'guard-dispatch'))) {
+            $gd = Join-Path $d 'guard_dispatch.ps1'
+            if (Test-Path -LiteralPath $gd) { Copy-Item -LiteralPath $gd -Destination $hookScripts; break }
+        }
         # A stand-in for the report, reading stdin the way it does: what the real one finds depends on this machine.
         $stub = "param([switch]`$Hook)`r`n`$payload = [Console]::In.ReadToEnd()`r`n" +
                 "`$state = if (`$payload -match '`"hook_event_name`"') { 'payload' } else { 'no payload' }`r`n" +
@@ -381,7 +452,7 @@ if (-not $source -or -not ($source.Commands -match 'search_guard\.ps1')) {
         $sessionStart = ConvertTo-Json -Compress -InputObject @{ hook_event_name = 'SessionStart'; session_id = 't'
                                                                  cwd = $hookProject; source = 'startup' }
         $hookEntries = @(
-            @{ Name = 'search guard'; Pattern = 'search_guard\.ps1'; Claude = 'deny'
+            @{ Name = 'search guard'; Pattern = 'search_guard\.ps1|guard_dispatch\.ps1'; Claude = 'deny'
                ClaudeB = (New-Payload 'B' 'find / -name x' $hookProject)
                ClaudeP = (New-Payload 'P' 'Get-ChildItem C:\ -Recurse -Filter x.dll' $hookProject)
                Copilot = (ConvertTo-Json -Compress -InputObject @{ hook_event_name = 'PreToolUse'; session_id = 't'
@@ -418,6 +489,10 @@ if (-not $source -or -not ($source.Commands -match 'search_guard\.ps1')) {
                           Args = @('-NoProfile', '-Command', $command); Cwd = $hookProject; Dir = $hookProject
                           Payload = $he.Copilot; Expect = 'nothing'; Depth = '1' }
             if ($pwsh) {
+                # 0.252.0: "shell": "powershell" makes Claude Code start pwsh where it is installed
+                $shapes += @{ Label = 'claude, pwsh'; Exe = $pwsh
+                              Args = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', $claudePs)
+                              Cwd = $hookProject; Dir = $hookProject; Payload = $he.ClaudeB; Expect = $he.Claude }
                 $shapes += @{ Label = 'copilot, pwsh, no CLAUDE_PROJECT_DIR'; Exe = $pwsh; Args = @('-NoProfile', '-Command', $command)
                               Cwd = $copilotCwd; Dir = ''; Payload = $he.Copilot; Expect = 'nothing' }
             }
@@ -485,7 +560,38 @@ if (-not (Test-Path -LiteralPath $reportScript)) {
     $young = New-Proc 700 401 'find.exe' 5 'find / -name y'
     $plainRoot = New-Proc 800 402 'sh.exe' 30 'sh -c ./long.sh'
     $plainUv = New-Proc 801 800 'uv.exe' 30 'uv run pytest'
+    $watcher = New-Proc 8532 403 'bash.exe' 30 '"C:\Program Files\Git\usr\bin\bash.exe" .claude/scripts/watch_agent.sh "C:/w/x" "feature/x" 60 "" 1766664000'
+    $watcherInC = New-Proc 8533 403 'bash.exe' 30 'bash -c "bash .claude/scripts/watch_agent.sh C:/w/x feature/x 60"'
+    $watcherForms = [ordered]@{
+        'a quoted path with a space' = '"C:\Program Files\Git\usr\bin\bash.exe" "C:/U/f/BE-terna Retail/.claude/scripts/watch_agent.sh" "C:/x" b 160'
+        'a single-quoted path with a space' = "bash 'C:/U/f/Prima NAV/.claude/scripts/watch_agent.sh' C:/x b"
+        'after cd and &&' = 'bash -c "cd /c/x && bash .claude/scripts/watch_agent.sh /c/x b 60"'
+        'a full path to bash inside -c' = 'bash -c "/usr/bin/bash .claude/scripts/watch_agent.sh /c/x b"'
+        'shell options first' = 'bash --norc -o pipefail .claude/scripts/watch_agent.sh /c/x b'
+        'the wrapper Claude Code starts' = '/usr/bin/bash -c "source /c/s/snapshot.sh 2>/dev/null || true && { eval ''bash .claude/scripts/watch_agent.sh /c/x b 60'' < /dev/null; }"'
+    }
+    $notWatcherForms = [ordered]@{
+        'a grep for the file inside -c' = 'bash -c "grep -r x /c/watch_agent.sh"'
+        'a grep for the command inside -c' = 'bash -c ''grep -rn "bash .claude/scripts/watch_agent.sh" /'''
+        'the watcher''s own test' = 'bash .claude/scripts/tests/test_watch_agent.sh'
+        'a file whose name only ends like it' = 'bash .claude/scripts/my_watch_agent.sh /c/x'
+    }
+    foreach ($k in $watcherForms.Keys) { Write-Result "[report] a watcher command, ${k}: recognised" ($watcherForms[$k] -match $WatcherRun) '' }
+    foreach ($k in $notWatcherForms.Keys) { Write-Result "[report] not a watcher command, ${k}" ($notWatcherForms[$k] -notmatch $WatcherRun) '' }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $long = ('bash -c "' + (';a/' * 10000)) -match $WatcherRun
+    Write-Result "[report] a 30000-character command line is judged in $($clock.ElapsedMilliseconds) ms (limit 5000)" (-not $long -and $clock.ElapsedMilliseconds -lt 5000) ''
+    $namesWatcher = New-Proc 8534 404 'grep.exe' 30 'grep -r x .claude/scripts/watch_agent.sh /'
+    $bashFind = New-Proc 8535 404 'bash.exe' 30 'bash -c "find / -name watch_agent.sh"'
     $reportCases = @(
+        @{ Name = 'an agent watcher whose parent is gone -> flagged, no stop line'
+           C = @($watcher); P = @{}; A = @($watcher); Trees = 1; Flagged = 1; Stop = ''; NotStop = @(8532) },
+        @{ Name = 'a shell that starts the watcher through -c -> flagged, no stop line'
+           C = @($watcherInC); P = @{}; A = @($watcherInC); Trees = 1; Flagged = 1; Stop = ''; NotStop = @(8533) },
+        @{ Name = 'a search that only names the watcher file -> still a leftover'
+           C = @($namesWatcher); P = @{}; A = @($namesWatcher); Trees = 1; Flagged = 0; Stop = '8534'; NotStop = @() },
+        @{ Name = 'a shell whose search only names the watcher file -> still a leftover'
+           C = @($bashFind); P = @{}; A = @($bashFind); Trees = 1; Flagged = 0; Stop = '8535'; NotStop = @() },
         @{ Name = 'peer shape: temp-folder job with a live uv child -> one flagged tree, no stop line'
            C = @($peerRoot, $peerKid); P = @{ 25404 = $peerRoot.CreationDate }; A = @($peerRoot, $peerKid, $uv)
            Trees = 1; Flagged = 1; Stop = ''; NotStop = @(25404, 7840) },
@@ -527,19 +633,30 @@ if (-not (Test-Path -LiteralPath $reportScript)) {
     }
 }
 
+# The speed group measures this process's own processor time (0.250.1): a clock also counts the time other programs
+# hold the cores, and failed a guard that was no slower on a busy PC.
+function Get-CpuMs { return [int][Diagnostics.Process]::GetCurrentProcess().TotalProcessorTime.TotalMilliseconds }
+
 # A long command (a big heredoc) is still answered quickly.
 $big = "cat > big.md <<'EOF'`n" + (('find / -name x is what not to do; ' * 30 + "`n") * 60) + "EOF`necho ok"
-$sw = [Diagnostics.Stopwatch]::StartNew()
+$from = Get-CpuMs
 $got = Get-Decision (Invoke-SearchGuard (New-Payload 'B' $big $repo))
-$ms = $sw.ElapsedMilliseconds
-Write-Result "[speed] a $($big.Length)-char command is allowed in $ms ms (limit 5000)" ($got -eq 'allow' -and $ms -lt 5000) "(got $got)"
+$ms = (Get-CpuMs) - $from
+Write-Result "[speed] a $($big.Length)-char command is allowed in $ms ms of processor time (limit 5000)" ($got -eq 'allow' -and $ms -lt 5000) "(got $got)"
 
 # 0.190.31: a heredoc fed to bash is parsed as a script, the slower path.
 $bigBash = "bash <<'EOF'`n" + (('echo find is fine here; ls -la; ' * 30 + "`n") * 60) + "EOF"
-$sw = [Diagnostics.Stopwatch]::StartNew()
+$from = Get-CpuMs
 $got = Get-Decision (Invoke-SearchGuard (New-Payload 'B' $bigBash $repo))
-$ms = $sw.ElapsedMilliseconds
-Write-Result "[speed] a $($bigBash.Length)-char script fed to bash is allowed in $ms ms (limit 5000)" ($got -eq 'allow' -and $ms -lt 5000) "(got $got)"
+$ms = (Get-CpuMs) - $from
+Write-Result "[speed] a $($bigBash.Length)-char script fed to bash is allowed in $ms ms of processor time (limit 5000)" ($got -eq 'allow' -and $ms -lt 5000) "(got $got)"
+
+# 0.250.0: the waiting check runs on every command, so one very long line must cost it nothing.
+$bigLine = "cat > f.json <<'EOF'`n" + ('"cmd": "python run.py node x py y" , ' * 4000) + "`nEOF"
+$from = Get-CpuMs
+$got = Get-Decision (Invoke-SearchGuard (New-Payload 'B' $bigLine $repo))
+$ms = (Get-CpuMs) - $from
+Write-Result "[speed] a $($bigLine.Length)-char single line naming python is allowed in $ms ms of processor time (limit 5000)" ($got -eq 'allow' -and $ms -lt 5000) "(got $got)"
 
 $total = $script:passed + $script:failed
 Write-Output "$($script:passed)/$total passed"

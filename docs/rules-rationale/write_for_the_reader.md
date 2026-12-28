@@ -6,10 +6,10 @@ Moved verbatim out of the `write_for_the_reader` rule (both mirrors) at 0.105.0,
 
 These fire on the same message and are easily read as competing for the same position. They are not:
 
-- **`no_apology` sets the opening when something failed** — its first sentence states what failed and why.
+- **`no_apology` sets the opening when something failed** (folded into obligation 1 at 0.217.0) — its first sentence states what failed and why.
   That *is* the lead in a failure report; obligation 1 governs what follows, and *"what's next"* is still the
   part the reader acts on.
-- **`agent_handoff` owns the last sentence** when the user has to run something. The recommendation leads,
+- **`agent_handoff` owns the last sentence** (folded into obligation 5 at 0.217.0) when the user has to run something. The recommendation leads,
   the hand-off closes; one message holds both. **Where the hand-off *is* the next step, it is said once, in
   the place that rule sets** — obligation 5 asks that the next action exists and is findable, never that it
   appears twice.
@@ -75,7 +75,107 @@ they can answer. The old bullet's guard survives in a parenthesis: an unrequeste
 hard-to-reverse act always belongs to the user. Once no independent work is left, each further prompt gets one line
 naming the open question, so the loop autopilot drives stays short and the question stays visible.
 
-**This bullet is the only place the autopilot procedure is written.** Review rounds on PR #292 kept finding the same
+**This bullet is the only place the autopilot procedure is written** (until 0.244.1; now the *Autopilot* section, last
+section below)**.** Review rounds on PR #292 kept finding the same
 behaviour restated in six files drifting apart, so `discussion_first`, `work_while_waiting`, `retro` and
 `split-ticket` now point here, and the bullet itself defers to `agent_handoff` during a hand-off and covers skills
 that ask through the question tool.
+
+## The watcher exception to obligation 6 (0.214.0, removed in 0.240.0)
+
+Obligation 6 sends a decision to the question tool. That tool holds the turn until the user answers, so a wake from a
+watcher the session armed waits behind it unseen. On 2026-12-02 a BE-terna Retail session asked at 10:25 whether to
+stop a stalled agent, the user answered at 11:26, and the watcher's `STALLED` and its 11:10 time limit both passed
+unread in between. The user chose that, while a job or watcher of the session's can wake it, the question is asked in the numbered prose form the
+no-tool case already uses. The cost is a question that is easier to miss; the gain is that the session still acts on
+the wakes it armed for. Whether Copilot CLI's `ask_user` holds a turn the same way is unverified.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+"Not confirmed, and not about this code"
+reduced to "not confirmed" falsely reopens an out-of-scope item.
+
+the question tool holds the turn until answered, and the wake waits behind it unseen
+
+0.233.0 (S2026-12-10-5) narrowed that exception, on the user's choice: prose only while a wake only the session can
+act on can come (a watcher on a job outside the run register, or a deadline). A register run with a budget, watcher included, stops
+itself, and the user had asked twice for questions in the tool's form while sessions answered in prose lists.
+
+0.240.0 (S2026-12-14-23) removed the exception, on the user's choice. A BE-terna Retail session on 0.238.0 had asked three
+questions in prose and named this exception as the reason: background agents were running. The user took the cost back
+knowingly: a stalled agent's alert can wait unread until the question is answered. So the question says what is running.
+
+## Folded in at 0.217.0: `no_apology` and `agent_handoff`
+
+The two rules this file's first section ranks against became part of this rule at 0.217.0: `no_apology` is the
+*When something failed* text in obligation 1, and `agent_handoff` is the *Hand-off: stop and wait* paragraph in
+obligation 5. A 2026-12-03 audit of the always-loaded rules found no change to `no_apology` was needed after a
+field report since 2026-09-14 (the 2026-11-12 BE-HUB *"that was my mistake"* was a compliance miss, not a gap; see
+`work_while_waiting`'s rationale), and both rules were already named inside this one, so folding them saved two
+rule files' overhead in every packet. The fold kept the obligations and trimmed the examples: the dropped banned
+phrases ("I'm afraid that…", "My fault", "I'll do better" and others) are still regret, and "don't claim what a
+tool call cannot back" is `no_fabrication`'s. Their rationale files follow verbatim, their headings nested under this section.
+
+### From `no_apology`'s rationale
+
+#### Why
+
+The user cannot fix the system based on regret. Root cause + fix is the only useful response to a failure.
+
+#### Moved at 0.105.0 tightening
+
+(A positive constraint is more enforceable than a prohibition — produce the root cause, don't just suppress the apology.)
+
+### From `agent_handoff`'s rationale
+
+#### The buried hand-off (moved from the rule, 0.178.1)
+
+**Bad (buried — autopilot continues):**
+> ...and the next step is updating the config. Run the migration when ready, then we'll start fresh.
+
+The agent keeps going because the instruction was not a hard stop: under an autopilot or a skim-reading user, a
+hand-off in the middle of a reply reads as narration, and the next sentence is taken as the plan.
+
+#### Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+**Good:**
+> Run the migration and paste the output — I'll stop here and wait before continuing.
+
+## Short status updates, and relayed choices (0.301.0)
+
+- **Three lines in the middle of a task** (obligation 3): the length of long work gathers in its running updates, which the rule did not bound. Not *"be extremely
+  concise and sacrifice grammar"*: that breaks obligation 2 and strips the scope that `report_what_you_examined` asks for. The library's maintainer had used the
+  three-line limit in their own instructions since 2026-09-15. It binds updates sent unasked: a coordinator's round asks a session for all its open items, and three lines cannot hold them.
+- **A relayed choice** (obligation 6): in one session on 2026-12-18 choices that came in through a coordinator session were put to the user as prose, and the user
+  had to ask for the question tool twice. The obligation covered them already, but did not say so.
+
+## No "none" among several answers (0.307.2, issue #729)
+
+The user reported it on 2026-12-23 and again on 2026-12-25 (*"Why are still multiple questions like 1,2, none?"*): six questions in four projects let several
+answers be ticked and offered *None of these*, *Neither* or *File neither* as one of them. It contradicts the others when ticked with them, and takes one of the few places. No
+rule asked for it; the obligation only said nothing. **Not tested:** whether either question tool accepts an answer with nothing ticked, so the rule does not rely on it:
+declining goes through the tool's own free answer.
+
+## The autopilot procedure moved out (0.244.1)
+
+The procedure is now the section *Autopilot* in `.github/copilot-instructions.md`, word for word. Claude Code has no autopilot, and the rule
+loads there in every session. The rule keeps what must hold even where that file was not read: an autopilot answer is not the
+user's, nothing of the user's is decided on a guess, the question is asked again in plain text, and only work that does not depend on it continues. "The autopilot bullet" in older text means both.
+
+## Moved out of the rule in 0.323.0
+
+The ninth trim of the always-loaded text (`TODO.md` M4, the user's choice of 2026-12-27). Each section closed with a test that asked its own rule as a question; whether those lines
+changed what an agent does was never measured. Word for word, by section:
+
+1. **Test: could the reader stop after the first three lines and still know what to do?** (The rule keeps this one as a clause.)
+2. **Test: would this sentence make sense to someone who missed your previous message?**
+3. **Test: name the decision this message is asking for, then point at the paragraph that changes it.**
+4. **Test: does the message name an action and say what you need from the reader?**
+5. **Test: can the reader find the next action without reading the evidence?**
+6. **Test: can the reader answer each decision with one pick — and is one option marked recommended, or does the question name what the choice turns on?**
+
+From the autopilot bullet, *"Say the answer decided nothing"*, which *Autopilot* in `.github/copilot-instructions.md` holds. The rest of the bullet stays: it came from a field incident (0.180.3).

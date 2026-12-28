@@ -35,9 +35,10 @@ Infer it from the text — do not ask the user. When in doubt, use `pending`.
 make you leave before writing: the repository's default or declared primary branch (`main`, `master`, or the
 branches a git-guard config lists as protected), and a detached `HEAD` counts too. Write the entry, in the same
 format, to `<git dir>/pending-notes.md`, where `<git dir>` is what
-`git rev-parse --path-format=absolute --git-common-dir` prints from the project root. That file is in the git directory, not the working tree, so nothing is committed, nothing rides along onto
+`git rev-parse --git-common-dir` prints from the project root, usually `.git` (a relative path counts from there). That file is in the git directory, not the working tree, so nothing is committed, nothing rides along onto
 the next branch, and no pull is blocked; `branch_before_edit` names it as its exception, and `shutdown` moves held
 entries into `docs/notes/PENDING_NOTES.md` in its record commit. Create it with the header below if it is absent.
+**A held list change** (*"list change: …"*, from `pr-merge-approval`) goes there on any branch, a feature branch included (0.322.0); an agent that writes one in the middle of a task needs no Step 4 sentence.
 Everywhere else (a feature branch, or not a git repository) write `docs/notes/PENDING_NOTES.md` as below. **If the
 write to the held file is refused** (a permission prompt declined, a tool that will not write under `.git/`), write
 nothing else: reply with the entry as you would have written it and say it was not saved, so the user can keep it.
@@ -74,7 +75,7 @@ Example: `### 2026-01-15 [idea]: cache the lookup table to cut the repeated dash
 Reply with exactly one sentence: "Noted — [label]: [note text]", the label and text read back from the line as it
 now stands in the file. On a protected branch add *"(held until /shutdown)"*. If Step 1 replaced anything, end that sentence
 with what it replaced — "(name replaced with the ticket number)" — so the user knows the note is not their exact
-words.
+words. **When the turn then ends waiting on a job or a peer session**, the `WAITING:` line of `work_while_waiting` follows that sentence, and nothing else does (0.320.0).
 
 Do not summarize, do not suggest follow-up, do not ask what to do next. The session continues. This
 confirmation is a capture, not a work report: `write_for_the_reader`'s next step does not apply, because the work

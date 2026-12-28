@@ -23,6 +23,11 @@ If the file is missing, is already a *technical* spec, or is plainly not a funct
 spec, **stop and say what's needed** — do not hand the architect a bad or absent input. This is a coarse
 type-check only; the architect owns the *quality* gate (below).
 
+**Who grades a functional spec** (0.300.0): the `spec-reviewer`, where this project has that agent. A spec that came with a grade,
+from a consultant project for example, keeps it: name the grade and who gave it. With neither, no agent grades it: the user's
+go-ahead is the review (`plan_quality_gate`), the architect still stops on gaps, and your report says that no agent graded it.
+Never the `design-reviewer`: it grades the technical spec, against this one.
+
 ## 2 — Hand off to the architect
 
 The architect runs its full method: assess the functional spec (STOP and return gaps if it's below-bar — don't
@@ -37,7 +42,8 @@ against every functional point. Invoke it per your tool:
   path, and say the architect runs when they launch it.
 
 **The prompt names the functional-spec path and the code tools this project has for reading it** (its language
-server or code graph, as `AGENTS.md` → *Delegating to an agent* says), **and carries no figure** — no estimate, budget or time limit — **and
+server or code graph, as `AGENTS.md` → *Delegating to an agent* says), **and Reasonwright's `check_rules` where it is
+listed** (the architect checks the spec's rules with it before it finishes), **and carries no figure** — no estimate, budget or time limit — **and
 no conclusion for the architect to confirm.** A number in the prompt anchors the design. A design constraint the
 user stated (no new tables, use the standard API) and a user's answer to one of the spec's open questions do go
 in, each marked as the user's words — and your report names those answers, so whoever owns the functional spec
@@ -62,7 +68,8 @@ design fits the real codebase.
   - **GitHub Copilot CLI** — start the **`design-reviewer`** custom agent with the `task` tool, giving it both
     paths, and take back its grade. With no `task` tool, or when the call fails, hand the user `copilot --agent design-reviewer` with a ready-to-paste prompt
     naming both paths, and say the grading runs when they launch it.
-- **It has no shell: hand it both paths.** Given no input it returns no verdict, by design.
+- **It has no shell: hand it both paths.** Given no input it returns no verdict, by design. Name `check_rules` in
+  the prompt where it is listed: the design-reviewer checks the rules that must hold together with it.
 - **Both documents always exist by the time you reach this step** — §1 refused to proceed without a functional
   spec, and §2 produced the technical one. So the grade you get back here covers **both** lenses. (The
   `design-reviewer` agent also accepts being invoked directly with no functional spec, and then grades
@@ -70,6 +77,9 @@ design fits the real codebase.
   option here.)
 - Report the grade you get back. **At `B` or better the developer can build; below `B` it goes back to the
   architect**, not to the developer.
+- **Before you put any of the spec's open questions to the user, answer the ones you can open**
+  (`answer_before_you_ask`): a platform's documented default, a version scheme, where a tool is installed from. Ask
+  only what is left, with the default you found as the recommendation.
 
 Do **not** grade the design yourself, and do not route it to a consultant packet — `design-reviewer` ships in
 this packet precisely so the gate has someone to perform it in a developer-only project.

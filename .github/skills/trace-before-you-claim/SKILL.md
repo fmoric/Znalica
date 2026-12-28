@@ -22,12 +22,13 @@ not take V"*.
 
 **It also fires before you give the user a root cause to act on, a code-review finding included, or a design or
 options built on a claim about what the system does**, whoever owns the code on the path, the framework or a vendor
-included (`knowledge_before_framework_code` still governs how that behaviour is sourced). Options that rest on no such
+included (*External behaviour needs its curated source*, below). Options that rest on no such
 claim, such as a choice of name or of what to do first, do not fire it.
 
 **It fires the same way before you tell the user that a plan or a brief will work**, where that rests on what the
 system does. A yes about the brief's text is allowed (*"yes, both are in the brief"*); when the user is deciding
-whether it will work, add what is not traced. Handing a brief to an agent is not gated.
+whether it will work, add what is not traced. Handing a brief to an agent is not gated by the trace;
+`no_fabrication` governs its premises.
 
 - **Not allowed:** *"Both are in the brief, so that is covered."* — with the code on that path unread.
 - **Allowed:** *"The brief asks for both. Whether the existing code allows the second is not traced."*
@@ -60,20 +61,53 @@ sentence that says nothing about the effect is always available: *"we confirm th
 setup."*
 
 **A conclusion carries the mark of its weakest link.** A cause resting on one setup-dependent step is setup-dependent,
-and so is the design built on it. Tagging the one sentence does not settle what follows from it.
+and so is the design built on it. Tagging the one sentence does not settle what follows from it. (A step read in
+vendor source whose curated source is silent or unreachable is the one exception, below.)
+
+**External behaviour needs its curated source** (0.211.2). Where a root cause, a design, an option set or an
+assurance that a plan works turns on how a library, platform, API, format or regulation behaves (not the project's own
+code or plain language syntax), a `file:line` in its source marks the step *read* and does not meet
+`knowledge_before_framework_code`: the source shows what the code does, not what is intended or documented. Look it up
+before you propose; a later review does not replace it. For text that leaves the team, that rule's reply trigger says
+how the sentence is marked. Otherwise the text that gives the conclusion says, for each such behaviour, one of:
+- the curated source you opened that states it, and where your conclusion differs from what it says;
+- **silent** (0.211.3: the knowledge store, where one is configured, and the authoritative docs, where any exist, were
+  searched and none answers; if you found no docs, say where you looked), or **unreachable** (a configured store or the
+  docs cannot be reached, and the other was tried), with what you searched or saw, and the
+  `derived-from-source, unverified` tag. A step you read in source keeps its *read* mark, and the conclusion may be
+  given with the tag;
+- **not searched**: the conclusion is then a hypothesis, and what rests on it waits (below).
+
+**Putting data into a standard format is external behaviour too** (0.278.0). A request to map a field into an
+e-invoice, UBL, EDI or bank file turns on the format as much as on the code that fills it. Before a verdict, a cost or
+a recommendation, read each target element's cardinality and length limit in the format's specification, in the
+version in force on the date the documents go out, and the official validator's rules where one is published, not
+only the specification's cardinality table. Read a validator rule in its own definition, not by its name or a summary.
+Until those are read, or a validator run on a test file shows it, the yes, the cost or the recommendation says it is
+conditional on them. A cost or a yes/no on such a request is not a commitment that claims no effect (*Not in scope*,
+below): it rests on what the format allows. What the code fills today is half the trace. (2026-12-18, one ticket:
+a line-note verdict given before the specification showed one note per line; a second header note recommended from an
+outdated copy's table, its validator unread; a validator rule read as limiting header notes when its definition
+limits line notes.)
+
+**A rewrite keeps the source's limits** (0.210.0; the rule is `no_fabrication`'s *a restatement*). When text that
+leaves the team restates something you read, its version, scope and tense go with it (*"verified on main, not
+27.5"*, *"will be enabled from"*), and so does a fact's second-hand origin (*"a call stack another session
+relayed"*).
 
 **A hypothesis is not a claim.** *"My best guess is X; reading Y would confirm it"* is allowed, and while diagnosing it
 is the normal state.
 
 **What rests on a conditional or a hypothesis waits.** Labelling a cause does not release the design built on it: run
 the check that would settle it instead, or offer it if you cannot. If the user asks for the design or options
-anyway, give them and say what they rest on.
+anyway, give them and say what they rest on. A request for options made before you said that they wait is not that.
 
 ## Test
 
 > For each sentence that says what the system does: can I point to its path, start to end, with a source for each
 > step — and is every case it names the case I traced? For a root cause or design: did I name what selects this path,
-> and does the conclusion carry its weakest link's mark?
+> and does the conclusion carry its weakest link's mark? For external behaviour: does the text name its curated source, or
+> say *silent*, *unreachable* or *not searched*?
 
 ## Worked example — a gate earlier on the path
 
@@ -115,7 +149,7 @@ conclusion was still built on them.
 
 `no_fabrication` checks that a thing exists. `report_what_you_examined` checks that a result carries its scope.
 `self_review` reviews work before it is reported done. `knowledge_before_framework_code` covers how external code
-behaves. A behaviour claim can pass all four — every symbol real, every step cited, the
+behaves; this rule requires the conclusion to name that source. A behaviour claim can pass all four — every symbol real, every step cited, the
 draft re-read — and still be wrong about the outcome. This one asks whether the path was traced end to end.
 
 *Rationale and neighbouring rules: `docs/rules-rationale/trace_before_you_claim.md`.*

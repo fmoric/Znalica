@@ -1,7 +1,7 @@
 # `production_is_read_only` — rationale
 
-Moved verbatim out of the `production_is_read_only` rule (both mirrors) at 0.105.0 (the *0.114.0* section is
-newer, written for that release), to keep the instruction files every session loads under Claude Code's total limit. **The rule file is what governs**; read this for why it exists and how it composes with the rules around it.
+Moved verbatim out of the `production_is_read_only` rule (both mirrors) at 0.105.0 (the *0.114.0*, *0.171.0*,
+*0.227.0* and *0.228.0* sections are newer, written for those releases), to keep the instruction files every session loads under Claude Code's total limit. **The rule file is what governs**; read this for why it exists and how it composes with the rules around it.
 
 ## Why
 
@@ -102,18 +102,79 @@ S2026-08-08-7 in the packet library's tracker).
   `environment:` — never the agent's own shell, which would describe a different target.
 - **"No signal" now says the rule does not fire, not that the target is safe:** a shared, non-local target
   is still `external_tool_state_change`'s stop-and-ask.
-- **Silence kept its purpose and lost its ambiguity.** The rule still never asks *"is this production?"*.
+- **Silence kept its purpose and lost its ambiguity.** The rule still never asks *"is this production?"* (until 0.227.0's one
+  question and 0.244.0's, below).
   But *"I did not look"* and *"I looked and it was clean"* used to produce the same report, which is what
   `report_what_you_examined` forbids. A look that named nothing is now one line of scope in the report.
-- **Not covered:** a target bound late by CI (`${{ secrets.DB_URL }}` in a workflow) has nothing to read
-  when the command is written. The report line now says so (*"not resolvable when written"*) rather than
-  *no signal*, but nothing refuses it; that half of S2026-08-08-7 stays open.
+- **Not covered then:** a target bound late by CI (`${{ secrets.DB_URL }}` in a workflow) has nothing to read
+  when the command is written. The report line said so (*"not resolvable when written"*) rather than
+  *no signal*, but nothing stopped it. 0.227.0 closed that half of S2026-08-08-7 for writes that destroy data
+  (next section).
 - **Process-mode variables demoted (O3, S2026-08-08-8, same tracker).** `NODE_ENV=production npm start` against a local
   database, then a reseed to reproduce a production-only bug, used to be refused: the variable was
   catalogued as a signal. It describes how a process configures itself, not which store it writes to, so it
   now counts only through the target that file or connection string names. The filename bullet gained
   *"unless the target it holds names a sandbox"* in the same change, or `NODE_ENV=production` would have
   come straight back through `.env.production`.
+
+## 0.227.0 — a write that leaves data unrecoverable, to a target bound at run time
+
+`psql "$DB_URL" -c "TRUNCATE events"` in a nightly workflow, with `DB_URL` bound to the secret `secrets.DB_URL`: the secret's
+value is bound when the job runs, so the one look has nothing to read when the command is written, and the rule's
+own *"writing the command counts as running it"* reached a moment with nothing to quote (review of 2026-08-08, O2).
+0.114.0 made the report say so; the maintainer chose (2026-12-08) to ask, for writes that leave data unrecoverable
+only.
+
+- **What counts is a property, not a verb list:** after the write, no prior value survives anywhere, the asymmetry
+  in *Why*. A truncate, a drop of a table, column or database, a reseed, a restore over live rows, a delete or an
+  unbounded update with no retained copy. A drop of an index or view, or a restore into an empty database, loses
+  nothing. A migration on the documented release path keeps its carve-out, and the rule text says so, because the
+  rule is all an agent may read before asking: without it the question would fire on every pipeline migration that
+  drops a column, and stop being rare.
+- **No-asking, re-derived.** The quoted paragraph below argues that asking about every target teaches the person
+  to wave it through. That still holds for every target the look resolves, and for every unresolved write that
+  leaves data recoverable. The question fires only where both are true: the target cannot be resolved from here, and the
+  loss cannot be undone. That is rare, so the question keeps its weight, and the rule stays silent elsewhere.
+- **No-hunting, re-derived.** The look's bounds do not move: not the infrastructure repository, not deployment
+  history, not a console. The question replaces the hunt; an agent that cannot read the secret asks the person who
+  knows where the job runs, instead of searching for it. The same bound is why the question survives
+  `answer_before_you_ask`: the sources that could answer it are the ones the look may not search.
+- **The answer is a fact, never permission.** A production answer is the user's words about the target, a signal:
+  the rule fires as it always does, and has no yes. Any other answer is repeated back as the scope line, and a
+  shared target is still `external_tool_state_change`'s. The question asks for a fact about the target, so it is
+  not the forbidden *request for production data*.
+
+## 0.228.0 — a production job the user asked for
+
+0.227.0's review (finding 6) found a request the rule could not serve: a job meant to run on production, such as a
+retention delete. The stop's way forward, *invented data or a local reproduction*, does not fit a job whose purpose
+is production, and *writing the command counts as running it* left the agent unable even to write it. The
+maintainer decided (2026-12-08) that a reviewed pull request is such a job's release path.
+
+- **Why this is not a yes.** The gate has no yes because an agent acting on production cannot be made safe by
+  anyone's say-so. Here the agent never acts on production: it writes a change, tests it on a sandbox, and the
+  project's review and merge ship it, as they ship any release. `pr_merge_approval` keeps only the decision to merge
+  with a person and lets the agent merge on an instruction; for this pull request the user merges it, and the agent
+  never triggers the job. Pushing could itself run it (a `push` or `pull_request` trigger), so the agent reads the
+  triggers first, and a repository that merges without a person is no review at all.
+- **Why only upkeep.** The rule exists to keep development off production data. A job that takes data out of
+  production for building or testing software is that access, scheduled; it stays refused.
+- **Why the user must have asked for the job itself.** Otherwise the route would become a way round any stop: an
+  agent refused a one-off delete could propose a "cleanup job" that does it on merge.
+
+## 0.244.0 — first contact with an outside service
+
+On 2026-12-14 a session in a delivered NAV project put an e-invoice address on a setup card in a test container, ran connection checks, and
+recommended a test send, by its own report. Nothing in front of it said production, and its source covered another service of the same owner.
+The user recognised the address as production. The rule had told it to proceed: no signal, so no question.
+
+- **Why silence does not hold here.** The no-asking argument is about the project's own targets, where a look at the config mostly
+  settles it. An outside owner's address carries no sign the project wrote, the first call already reaches somebody else, and a fiscal document cannot
+  be taken back.
+- **Why it stays rare.** It is asked once per service and address, and the answer is recorded. Web pages, packages, git and trackers are named in the rule itself,
+  because the rule is all an agent may read before asking.
+- **The maintainer's choices (2026-12-14):** every outside service, not only fiscal ones; the user's word is enough except for a fiscal or
+  legal document; public data that needs no login may be read from a service with no test version, on a yes for that service.
 
 ## Moved at 0.105.0 tightening
 
@@ -154,8 +215,8 @@ section they came from.
 > **Asking anyway is the failure this paragraph exists to prevent.** An agent that asks about every target
 > teaches the person answering to wave it through unread, and the one time it mattered it was waved through
 > with the rest. This rule earns its authority by being silent when it has nothing to show.
-> *(Superseded in part at 0.114.0 — it still never asks, but a look that found nothing is now one line of
-> scope. See above.)*
+> *(Superseded in part at 0.114.0 — a look that found nothing is now one line of scope — and at 0.227.0: an
+> unresolved target before a write that leaves data unrecoverable gets one question. See above.)*
 
 **From *How to apply*:**
 

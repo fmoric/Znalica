@@ -28,16 +28,20 @@ you did not read is never *nothing found*, and a count is good news only with wh
   `docs/process/PR_GATES_PRECHECK.md` has the main session add it), then a git-ignored folder inside the worktree
   that holds test logs, confirmed with `git check-ignore <folder>/`. Ask the user if neither settles it. With no
   folder found: *not run: no run log folder found*.
-- **Measure each run file in the window.** Its start is the first line's time, or else the file's creation time.
-  Its end is the last write.
+- **Measure each run file in the window.** A `review-*.md` file there is a saved code review, not a run (0.288.1). A run's start is the first line's time, or else the file's creation time.
+  Its end is the last write. *(0.226.0.)* An end before its start, or at it, means the file cannot measure that run:
+  a copy keeps the last write and gets a new creation time (`cp -p`, or a run log copied into the main checkout
+  before `git worktree remove`), and a log written in one go at the end has no span either. Report it as *not
+  measurable from the file* (*likely a copy* when its end is before its start), with the run's length from the
+  agent's report where one says it, and never print a negative or zero length.
 - **Compare it with its own budget, from `docs/process/PR_GATES_PRECHECK.md`.**
-  - A **pre-check** gets about 8 minutes, or the project's gate rule's figure if lower.
+  - A **pre-check** gets the budget `docs/process/PR_GATES_PRECHECK.md` → *Its budget* sets.
   - A **gate run** gets its measured time and half again, or the budget the gate file states. A gate run not yet
     measured has no budget: past about 20 minutes, it is one to report.
   - Where the file does not say which kind of run it was, say *kind unknown* and give its length against both.
   - Name each budget's source. The one hour in `AGENTS.md` → *When a subagent that writes goes quiet* is a whole
     task's budget, not a test run's: don't use it here.
-- Report, for example: *"runs: 7 files read in `<folder>`; 2 over budget — `<file>`: 14 min, pre-check, 8-min
+- Report, for example: *"runs: 7 files read in `<folder>`; 2 over budget — `<file>`: 14 min, pre-check, <N>-min
   budget"*.
 
 **Stalled or idle.**
@@ -52,12 +56,27 @@ you did not read is never *nothing found*, and a count is good news only with wh
   there shows: read `.agent-activity/*.jsonl` for the window, one line per subagent start and stop. A line's keys
   are `t` (UTC time), `tool`, `event` (`start` or `stop`), `session`, `agent_id`, `agent_type` and `parent`, and no
   others: print one line's keys before a script reads them. Pair each `start` with the **last** `stop` of the same
-  `session` and `agent_id`; a subagent the waiting check sent back stops twice. Report each subagent's type and
-  run time. **A subagent stopped by an API error writes no stop line** (two code-reviewer runs, 2026-11-20). So a
+  `session` and `agent_id`; a subagent the waiting check sent back stops twice, and **a resume by `SendMessage`
+  writes a stop and no start**. Report each subagent's type and run time, and several stops for one start as one
+  run with N resumes. A stop with no start in the window: look for its `agent_id`'s start in the previous day's
+  file, which holds a run resumed after midnight, before you report it as unexplained. **A `tool: claude` stop with `agent_type: null`, no `parent` and no start of its own agent id in either file is not a subagent run** (0.207.1): four projects logged such stops (2026-11-21 to -23), and a Prima NAV session that started no subagent wrote two. Count them in one line, *N stop lines from Claude Code with no agent type: not subagent runs*, and leave them out of run times, stalls and resumes. **A subagent stopped by an API error writes no stop line** (two code-reviewer runs, 2026-11-20). So a
   start with no stop, followed by later lines from its session, is *no stop line: still running beside them, or ended by an API error*, never a stall finding: the session's own
   report says which. A start with no stop and no later line from its session is a stall candidate, never a finding:
   the session may have ended, or the subagent died the same way. No script: *not run: activity log off
   (`activity_log` option)*. Script there but no folder yet: *read: no subagent has run since it was delivered*.
+- **`web-fetch` runs, on Claude Code, beside the log** (0.307.5): Claude Code sends no start or stop event for its built-in `web-fetch`
+  subagent, so the log never holds one. Count them from the names and times of Claude Code's own subagent files, without opening a
+  transcript. `<folder>` is the project's full path with every character that is not a letter or a digit written as `-`, and a worktree has a
+  folder of its own; the root is `$CLAUDE_CONFIG_DIR` instead of `$HOME/.claude` where that is set. In Git Bash:
+  ```bash
+  d="$HOME/.claude/projects/<folder>"; [ -d "$d" ] && echo "folder found" || echo "NO FOLDER"
+  grep -ls '"agentType":"web-fetch"' "$d"/*/subagents/agent-*.meta.json |
+    while read -r m; do stat -c '%w | %y' "${m%.meta.json}.jsonl"; done
+  ```
+  Each line after the first is one run: its start and its last write. Keep those in the window; these times are local, the log's are
+  UTC. The span is the longest the run can have taken: one resumed later includes the idle time between. Report them as *N `web-fetch` runs, from Claude Code's subagent files*, apart from the log's count. Print nothing else
+  from the `.meta.json` files: they hold each run's description. `NO FOLDER`: *not run: no Claude Code folder for this
+  project*. `folder found` and no other line: *read: 0 `web-fetch` runs*.
 - **Watchers.** Name any watcher this session armed and is still running. Another session's watchers and tool calls
   are not visible from here: say so, instead of reporting none.
 
@@ -84,7 +103,7 @@ you did not read is never *nothing found*, and a count is good news only with wh
 - **The open pull request,** when `gh` is installed and signed in: `gh pr view --json reviews,commits`. Count
   review rounds that asked for changes, and the commits after each. In this packet most review rounds happen
   in the session (the `code-reviewer` agent) and never reach the forge, so **0 here means none were posted, not
-  none happened**: say that with the count. Without `gh`: *not run*.
+  none happened**: say that with the count. Without `gh`, or on Azure DevOps: *not run*.
 - **Re-runs.** Count run files in the run log folder that ran the same tests again after a failure.
 
 ## 3 — Report
@@ -101,6 +120,7 @@ The report goes in the reply. Write it to a file only when the user asks, at the
 
 ## What it does not do
 
-Stop, restart or steer an agent; read another repository; send anything off the machine; parse transcripts; keep
+Stop, restart or steer an agent; read another repository; send anything off the machine; parse transcripts (the
+`web-fetch` count reads file names, times and the agent type only); keep
 a log of its own. A recurring check is the user's choice of their tool's own scheduler (Claude Code's `/loop`,
 Copilot CLI's experimental `/every`), never something this skill sets up.

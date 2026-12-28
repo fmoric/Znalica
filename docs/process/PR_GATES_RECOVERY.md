@@ -11,7 +11,8 @@ gives the log's full path to `reader` (`AGENTS.md` → *Delegating to an agent*)
   changed is not fixed: compare with the commit before the change (an earlier full run on it, or the same tests in
   the same order there). Passing there means the change caused it, so fix it; failing there too means it was flaky
   already, so report it as a finding and do not fix it unasked. Then commit any change. A code change is a fix,
-  so its review passes first (*After fixes that change code*). Then the pre-check, and the gate run on a new yes from the user. If a test found flaky this way fails the
+  so its review passes first (*After fixes that change code*), unless no review has been sent yet: a pre-check on the
+  final rebased commit is re-run after its fix, before the first review (`hand-off-a-change`, step 2). Then the pre-check, and the gate run on a new yes from the user. If a test found flaky this way fails the
   pre-check or the gate run too, neither is repeated: report it, and the user decides. A test that fails by name and
   also fails on the commit before the change is reported the same way. A run stopped to fix a failure it printed is a
   failed run: its log is read first, so one fix round answers every failure there. Never use a full run to learn
@@ -22,6 +23,9 @@ gives the log's full path to `reader` (`AGENTS.md` → *Delegating to an agent*)
   and that started with the run; stop those of a run you started yourself, and anything else only when the user
   names it. Stopping a shell or an agent can leave the
   runner and its workers running, and a run still going is reported as running.
+- **A run past its budget is stopped**, by whoever started it (a run you cannot tie to its starter: the user's word), and reported with the tests it did not reach
+  (0.267.0, the user's rule of 2026-12-16; a run with no budget yet is reported, not stopped). This file owns that
+  rule; the others point here.
 - **A run stopped before its end**, for any reason but fixes (`AGENTS.md` covers those), **is read before
   anything re-runs: its failures are in its log.** Run each by name, as after a failed run; first check any printed
   at the moment of the stop, since a worker killed by the stop can show as one. Where the names are lost, run a
@@ -29,7 +33,9 @@ gives the log's full path to `reader` (`AGENTS.md` → *Delegating to an agent*)
   edits. **A run is never repeated unchanged to recover names, and that is never recommended.** With no failure to
   follow: a run whose agent or shell ended within its budget, not stopped by the user, is run by the main session (a
   full-suite run on a new yes from the user, `AGENTS.md`); a
-  targeted pre-check that went over its budget is narrowed by whoever ran it (`docs/process/PR_GATES_PRECHECK.md`) and runs again. Any other run, such as a gate run stopped at its budget
+  pre-check stopped at its budget has not passed and does not run again, whole or in parts (parts named before it started are
+  not a re-run: `docs/process/PR_GATES_PRECHECK.md`): whoever ran it
+  reports it with the unreached tests named, and the user decides. Any other run, such as a gate run stopped at its budget
   or by the user, is reported with what you checked: the gate is still open, and the user decides what happens next,
   including any change to the time limit.
 - **A slow gate is a finding.** Have the gate run report per-test durations. When it takes over about 20

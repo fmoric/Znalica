@@ -65,3 +65,27 @@ before sending, a mixed answer marks where the verified code ends, and a relayed
 passed on. `trace_before_you_claim` already had a trigger based on the kind of sentence, but it then excluded replies
 to the user, so it did not fire here. Since 0.175.0 it covers a root cause, design or option set the user is asked to
 act on.
+
+## 2026-11-25 — a brainstorm written into a file for outsiders (0.210.3)
+
+A consultant/accountant project was asked to brainstorm thesis topics for a university. It wrote seven topics into a
+spreadsheet for that university, each resting on an unchecked *"standard Business Central does not do X"*. It
+consulted neither the knowledge server nor the vendor's docs. Its own account: it treated the work as brainstorming,
+not as text leaving the team, and the second trigger named only *the reply*. Nothing had been sent when it noticed.
+0.210.3 names a file written for a reader outside the team beside the reply, says that an idea list counts once it is
+in that file, and says that an absence claim (*"the platform lacks X"*) is a behaviour claim.
+
+## 2026-11-30 — a store miss taken as silence (0.211.3)
+
+A delivered AL/Business Central project, asked whether it had researched a fix, ran one knowledge search on an XML
+standard's sign rules, reported "not answered" and went on. It believed the rules required the authoritative docs
+next; they asked for them only when the store was absent or unreachable. By its account,
+the later lookup (by a subagent, in part) found that the public standard describes the case and has an official
+example. Not reproduced in the library.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+**The usual
+failure is a mixed answer:**

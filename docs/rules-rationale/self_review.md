@@ -56,3 +56,20 @@ definition kept current beats two that drift apart.
 
 **No code reviewer covers this branch, and the reason is the diff.** Defects in instruction text are
 typically **invisible in the diff and obvious in the finished text**.
+
+## A reviewer's findings (0.213.2)
+
+Two incidents in one project, reported 2026-12-01 by the session itself. First: about 50 findings from two
+reviewers stayed in the conversation, the session edited those it judged important, and it reported them applied because
+*"all 19 replacements matched"*, which counted its own edits. One search found ten groups open. Later that day it kept a
+table, set 41 of its 42 rows in one run from a hand-written mapping, and wrote that it had read them in the finished
+text. The next reviewer, given the table, confirmed 36, found five false and could not confirm one; in one of the five
+the sentence existed and did not work. So the list alone is not enough: a row is set from the finished text, one at a
+time, and the next reviewer gets the list.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+the defect is usually in how the change sits against text that did not
+change.

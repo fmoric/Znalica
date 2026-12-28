@@ -14,7 +14,8 @@ built-in tools.
 
 ### Trigger 1 — pre-task check (fires at task start)
 
-1. **Scan the available specialized tools** — the tool list, or a tool-search if the environment has one.
+1. **Scan the available specialized tools and skills** — the tool list, the skill list, or a tool-search if the
+   environment has one. *(0.206.20: skills added; a skill is a specialized tool for this gate.)*
 2. **Read their descriptions** — the descriptions ARE the routing table. Identify any tool designed for this
    kind of operation. **A list of bare names is not a routing table**: if any name plausibly matches the
    operation, fetch its description before falling back to a built-in. If none does, say you routed from
@@ -23,6 +24,16 @@ built-in tools.
 4. **For complex or multi-step work** — reason it through first.
 
 The check is tool-agnostic: a new tool's description tells you when to use it.
+
+**A skill's output is the skill's to make.** *(0.206.20)* About to write the report, board or workbook a skill
+exists to produce — by a fresh script or by re-running the last run's script → run the skill instead. A script may
+reshape the skill's output; it never replaces the run. The trigger is the act, not the tool: routine work looks like
+scripting, and nothing about writing a file says "fallback".
+
+- ❌ Asked for today's queue workbook, a session rewrote it from a fresh spreadsheet script. The skills that carry
+  the previous run, the proposed estimator and the reference estimate never ran, and the workbook shipped without
+  them, with sheets missing (a ticket-analyst project, 2026-11-23, its second time).
+- ✅ Run the queue skills; build the workbook from their report and run state, starting from the previous workbook.
 
 A task is trivial (skip the gate) only for a single-line/typo change or a one-sentence factual answer.
 Everything else — investigation, discovery, multi-file work — hits the gate.

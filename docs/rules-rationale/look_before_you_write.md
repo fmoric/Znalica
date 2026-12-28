@@ -82,3 +82,34 @@ relevant source file") is shared. They differ in what they do with the answer, a
 ## Adopted from a delivered project (0.178.4)
 
 The passage *Before you propose building a tool, a component or a test double, search for a ready-made one* (adapted; the project's version listed the sources itself, which `answer_before_you_ask` now defines once) was written by a delivered project for its own copy of this rule (BE-HUB-System, 2026-11-03), and its user asked the library to take it. It was never in the packet before. It applies the reuse test to the decision to build at all: a search of `src/` alone reads the same whether a ready-made tool exists or not.
+
+## Moved in 0.212.0
+
+Three applications of one discipline — **one source of truth for one thing**:
+
+1. **A literal that varies** → find the existing reader. Do not add a second source of truth.
+2. **A block that already exists** → find it and call it. Do not write a near-copy.
+3. **A block that does not exist yet** → write it once. The moment a second caller appears it becomes one
+   thing in one place, not two.
+
+*"This might be needed
+elsewhere"* is a prediction, not a caller; wait for the second one.
+
+A path that walks **up** and back **down** into a hardcoded folder name breaks when that folder is renamed.
+The folder name is a literal — Test 1 applies; prefer the path relative to the file's own location.
+
+**Search your own change, not only the repo.** The block you wrote earlier in this same task is not in the
+committed code, and **the near-copy you are most likely to create is your own** — a second parser, retry loop
+or date formatter. Re-read what this change has already added before you add to it.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+two near-copies are
+one unit of work and one future bug.
+
+## Scope
+
+Applies to any file you write or edit. Where the value **is** a constant by Test 1, a named constant is correct
+and preferred — see `AGENTS.md` §Standards.

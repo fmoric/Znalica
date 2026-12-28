@@ -108,3 +108,9 @@ section they came from.
 
 > Nothing errors — the guidance simply stops matching the tool, and the next
 > reader cannot tell.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+A per-user install is shared by every session on the machine.

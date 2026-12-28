@@ -79,6 +79,22 @@ The combination clause now says **what the destination, or anyone who can read i
 *"what you already hold"*, it covered the whole import, name included, so every frame identified someone and
 the permission to write the rest meant nothing.
 
+## Settled at 0.213.1 — a local conversion of the user's own file
+
+A session asked to extract NAV objects and convert a FOB into uncommitted folders refused, because the output holds
+email addresses and credentials, and its user ran each once by hand (its own report). The text supported both readings. **Strict:** a
+repository or scratch file is a destination, the rule fires the instant before the write and not at commit, and it takes
+no override. **Loose:** a file the agent did not author fires at commit or push, the moment named is *you hold the
+value*, and here a program holds it. The maintainer decided that such a conversion is allowed, under the conditions in
+the skill's *Local conversions*.
+
+The exemption is for a program's copy, so it adds a copy where the data already is; a shared or synced folder is excluded where
+it is known, and committing or sending the copy stays refused. It is not a permission anyone in the conversation grants: the
+conditions decide, which is why *takes no override* still holds. **The accepted cost:** an unscrubbed copy exists
+locally, and a later mistaken commit of it is a leak. The path check lowers that risk; it does not remove
+it. It runs from inside the output folder because, from outside, git calls a worktree, a nested repository or a
+junction in an ignored folder ignored while `git add` there adds the file (measured 2026-12-01).
+
 ## Field notes moved from the rule body
 
 **The blast radius, and it is why this fires before rather than after.** Nothing has persisted yet, so a

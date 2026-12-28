@@ -27,7 +27,8 @@ session-start hook's output, so on Copilot this skill is how the report is run.
    line *"not readable from this shell"* usually means the process runs elevated. Point at any entry that may be the
    user's own - a `node` dev server, a `bash` window they opened.
    - **The "Possibly a session's background job" list is not leftovers to stop.** A tree lands there when it runs
-     from a Claude Code session folder (`Temp\claude\...`) or has a live child outside the watched names: usually a
+     from a Claude Code session folder (`Temp\claude\...`), is an agent watcher (`watch_agent.sh`, 0.301.0: it ends by
+     itself at its budget), or has a live child outside the watched names: usually a
      background command of this or another session whose launching shell exited, still working. Say whose it may
      be, and never add its PIDs to a stop command.
 3. **Give the user the `Stop-Process` line the report printed**, and say it needs an elevated PowerShell for any

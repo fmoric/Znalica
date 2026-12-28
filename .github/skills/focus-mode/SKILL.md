@@ -5,7 +5,7 @@ description: Use when the user sends a message mid-task (a tool call already mad
 
 # Focus Mode — Mid-Task Interruption Handling
 
-*The always-on `focus_mode` rule carries the trigger and the short form; this is the full procedure.*
+*The always-on `focus_mode` rule carries the trigger; this is the full procedure.*
 
 ## Rule
 
@@ -22,6 +22,9 @@ asked:
 → Ask only if you still cannot tell what the objection is, and then ask about the objection. A menu of
    documents or files in reply to a complaint answers a question nobody asked (2026-10-19: two such menus
    in a row, before the user named the point — *"Idle wait and literal read"*).
+→ ***"Why didn't you…?"*, *"why do you not…?"*** about work nothing kept from you is a rule violation (0.320.0): the
+   `violation_response` protocol comes first, and the change of course is its last step. **Any other complaint changes course at once,
+   also where a rule was broken:** if one was, that protocol follows the change of course.
 
 **Correction signals** (any present): "wait", "no", "wrong", "stop", "hold on", "not that",
 negations, or any phrase suggesting the current direction may be wrong.
@@ -39,7 +42,13 @@ now — an added requirement, a changed constraint, an extra case: *"also make s
    so it does not read as a correction; it is not about another topic, so it is not a side thought. Filing
    it to a notes file and answering "Noted, continuing." means finishing the superseded version of the task.
 
-**Side thought** (an idea, observation, or question on a genuinely **unrelated** topic, "by the way" —
+**Side question** (a question on a genuinely **unrelated** topic: *"by the way, can this be exported to PDF?"*) (0.320.0):
+→ Answer it in a few lines, from what you know (`unverified` where the rules ask for that tag) or one quick look, and resume the task in the same turn. This is the
+   mid-task exception to `discussion_first`'s *answer and stop*.
+→ **Start none of the work it would lead to.** Capture that with the **note** skill and say so. A question that needs
+   longer research gets what you can say now, marked as a first answer, and a note for the rest.
+
+**Side thought** (an idea or observation on a genuinely **unrelated** topic, "by the way" —
 nothing that changes what you are building right now):
 → Auto-capture with the **note** skill (it lands in `docs/notes/PENDING_NOTES.md`, or on a protected branch is held in the git directory until `/shutdown`) + its one-line
    confirmation, which says what it replaced if anything, + "continuing." → resume the task immediately.
@@ -76,14 +85,16 @@ to the user.
 | Signal | Behaviour |
 |--------|-----------|
 | A complaint about how the work is going | Name what went wrong, change course now — no artifact menu |
+| *"Why didn't you…?"* about work nothing kept from you | `violation_response` first |
 | Correction signals present | Surface + ask if it's a real interrupt |
 | Bears on the task in flight (no correction signal) | Apply it and say so — or surface it if it changes scope. **Never auto-note** |
+| Side question — a genuinely **unrelated** topic | Short answer + continue; note the work it leads to |
 | Side thought — a genuinely **unrelated** topic | Auto-note + continue |
 | The clarify skill | Always stop, fully engage |
 | Hard interrupt (ESC, if available) | Stops generation immediately |
 
-**Read the middle row before the third.** These rows are not "correction or not" — the side-thought row is
+**Read the *task in flight* row before the side rows.** These rows are not "correction or not" — the side rows are
 the narrow case, and an earlier version of this table implied otherwise by keying it on the absence of
-correction signals. Anything touching the current work goes in the middle row.
+correction signals. Anything touching the current work goes in the *task in flight* row.
 
 *Rationale and neighbouring rules: `docs/rules-rationale/focus_mode.md`.*

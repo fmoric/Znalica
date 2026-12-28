@@ -71,3 +71,37 @@ The section must decide two cases:
 
 `report_what_you_examined` and `no_fabrication` are unchanged. They require the scope to be **named**, not
 exhausted, and a quick answer that names its sources meets both.
+
+## Added at 0.218.0 — a blocked item, and ending the session
+
+Field report: the Knowledge-Documentation project (`librarian` 0.213.4), 2026-12-03, relayed by the coordinator
+session. After closing three research requests, the end-of-work report listed the 8 open ones as "not answerable
+from here", with labels carried from an earlier list in the same session, and offered *"`/shutdown` if you're done
+for the day"*. The user objected. Two minutes of read-only checks then found the AL compiler, docker with
+BcContainerHelper, and a sibling repository that may hold the missing source, so both the labels and the offer
+were wrong.
+
+`shutdown`'s description already said "never offered unprompted", but an agent reads a skill description when it
+chooses a skill, not when it writes a report's next steps. This rule owns the report's contents, so the trigger
+sits here, with the procedure in the skill's section *A blocked item, and ending the session*. The section must
+decide:
+- **Forbid:** open items listed as blocked from an earlier list, plus a `/shutdown` offer.
+- **Allow:** one item listed as blocked with its check named, the blocker being what the check showed (*"`docker
+  ps` is refused here, checked just now"*), not a cause it did not show (*"needs elevation"*: the
+  `answer-before-you-ask` skill's ❌ in *A fix you hand the user*); and `/shutdown` run after the user says
+  *"that's it for today"*.
+- **Also allow:** a quick status answer listing an item as pending with its blocker marked unverified, which
+  keeps that answer's one-lookup limit.
+
+**Extended at 0.220.0: a blocker handed to the user is re-checked when the session changes.** BE-terna Retail
+(`developer/al-bc`, delivered 0.213.4), 2026-12-03, relayed by the coordinator session: the user had asked for a
+plugin update at the next pause; the agent read `/check-updates`' "apply in a new session" as the user's step, and
+after the user ran `/reload-plugins` every status line for 34 minutes still said the re-delivery waited on a new
+session. Nothing was re-checked, and `/deliver-packet`'s own version guard would have said whether this session
+could run it. The rule's check now runs since whichever came later, the user's last message or the session's
+last change; the skill says to re-check a blocker handed to the user, and `/check-updates` Step 5 says who starts
+the re-delivery. The section must decide:
+- **Forbid:** the same "waits on your new session" repeated after a reload with no check.
+- **Allow:** a check after the reload whose guard stops as stale, with the new session named as the user's step.
+- **Still forbid:** starting a re-delivery the user did not ask for (an update alone is not a request), or starting
+  one while `/check-updates`' tool block still holds.

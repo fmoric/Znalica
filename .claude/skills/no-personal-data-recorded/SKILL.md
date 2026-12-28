@@ -1,15 +1,15 @@
 ---
 name: no-personal-data-recorded
-description: Use before writing a value that came from a real person (a ticket, an export, a database row, a log, a paste) into a file, fixture, commit, issue, note or log. Where identifying values hide, shape-preserving substitution, the exemptions, and what to do if it already landed.
+description: Use before writing a value that came from a real person (a ticket, an export, a database row, a log, a paste) into a file, fixture, commit, issue, note or log. Where identifying values hide, shape-preserving substitution, the exemptions, local conversions of the user's own file, and what to do if it already landed.
 ---
 
 # Never Record A Real Person's Data
 
-*The always-on `no_personal_data_recorded` rule carries the trigger and the decision. This is its full text, moved here verbatim in 0.139.0 so it loads only when needed.*
+*The always-on `no_personal_data_recorded` rule carries the trigger and the decision. This is its full text, moved here verbatim in 0.139.0 so it loads only when needed. "Local conversions" is from 0.213.1.*
 
 ## Rule
 
-**No personal data is written into anything that persists** (outside a home named below) — not a test
+**No personal data is written into anything that persists** (outside a home or a local conversion named below) — not a test
 fixture, a log, a commit message, an issue, a notes or memory file, a knowledge-base article, or a screenshot
 you attach. There is no threshold and no "just for a repro".
 
@@ -58,6 +58,7 @@ written can be regenerated from a real export later.
 - **A home a packet rule names for the data, set at delivery** — e.g. the accountant's client-files folder:
   its **working copy** only, for the data that belongs there. A commit or push of it is still a destination
   here. The delivery sets it, not the conversation, so this rule still takes no override.
+- **A local conversion of the user's own file** — the section *Local conversions*, all five conditions.
 - **Already-published identity that is part of the artifact** — a cited author, a public API's documented
   contact address, a vendor name in a dependency manifest.
 - **Holding a value you may have in this conversation while you work** — the conversation is not a recording
@@ -65,6 +66,48 @@ written can be regenerated from a real export later.
   real records is allowed, prefer the narrowest one** — a count, one row by id, rather than a table dump.
 - **Telling the user off.** If they pasted a customer's email into the conversation, that has happened; this
   rule governs **your** writes. Substitute and move on — do not open a compliance conversation nobody asked for.
+
+## Local conversions
+
+The user's own file, converted or extracted on this machine by a program: a FOB to text, an object export split into
+files. **All five hold, or the rule fires as before:**
+
+1. **The user asked for this conversion or extraction.** Your own idea, or a step you find useful, is not that. A plan
+   the user approved that names it counts; a subagent's brief quotes the request.
+2. **The input is a file the user or client provided, or one the project already holds** — never one fetched or queried
+   by an agent, for this or earlier, and never a query or a connection to get it. `production_is_read_only` is unchanged.
+3. **A program running on this machine reads it and writes the same content in another form** (text, split or extracted
+   files), sending nothing to a service. A model or an agent is not a program here. A plain copy, or an output loaded
+   into a database, a `.env`, a log or a memory folder, is not a conversion. You do not retype, paste or generate the
+   values, in a file, a script or the command, and no output file is named after a person.
+   **For object files** (a FOB, an object export), a local or sandbox database the program only works through, to import
+   and export again, is part of the program; condition 2 still holds for the input, and it is never production.
+4. **The output folder is in no repository, or every file the program will write is ignored.** Create the folder, then
+   check **from inside it**, before the write: from outside, a worktree, a nested repository or a junction passes
+   wrongly.
+   - `git -C <folder> rev-parse --is-inside-work-tree` fails with *"not a git repository"*: no repository.
+   - Otherwise `git -C <folder> check-ignore -q <file name>`, one name per call, exits 0 for each output file, or for a
+     made-up name of each kind it writes and in each subfolder it makes.
+   - Any other error, or a path you cannot check, is not ignored. A folder you know to be shared or synced is refused
+     whatever the check says.
+5. **No packet rule names a home for this data.** Where one does (`client_confidentiality`, `ticket_systems`), that home
+   is the only place, and where it says there is none, nothing is written. Nor is it a captured input (a HAR, a request,
+   a log, a screenshot): `diagnose-bug` and the rule's raw-capture sentence hold for those.
+
+**Still refused, with no override:** committing, stashing (`git stash -a` takes ignored files too), force-adding or
+pushing the output, or removing the ignore line while it is there; a note, memory, log, issue, or message to another
+session or service with a value from it; having the converter or a script print the values, to the console or a log;
+making a fixture from it. A copy, a second conversion or an archive of it is a new output and meets all five
+conditions. A version for a tracked path is written with the values already replaced, never scrubbed after.
+
+**Reading the output to do the work** is *holding a value*, above. Open only the part you need, and quote no value from
+it in a reply or a report.
+
+**Say it in one line:** what was converted, where it went, and the check with its answer
+(*"`git -C objects check-ignore -q COD80.TXT` → 0"*).
+
+- ✅ The user asks to turn their FOB into text under an ignored `objects/`: check from inside it, run it, say so.
+- ❌ The same into a tracked `objects/`: stop, and offer an ignored folder.
 
 ## How to apply
 

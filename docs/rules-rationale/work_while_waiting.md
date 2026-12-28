@@ -113,8 +113,8 @@ Rule text had now failed three times and a memory six, so the check moved out of
 the waiting check (`packets/_base/hooks/waiting-check/`, option `waiting_check`). It sends the agent back when a
 `WAITING:` line carries neither suffix. For the hook to have a fixed form to check, every `WAITING:` line now ends
 with `beside it: <what you started>` or `idle by choice: <why>`, decided from the open items before the line is
-written. The question form keeps its own suffix. Copilot CLI is not covered: its `agentStop` input has no copy of
-the final message (`docs/PLATFORM-SURFACES.md`, *Hooks contract — turn end*).
+written. The question form keeps its own suffix. Copilot CLI is covered since 0.288.0: its `agentStop` input has no copy of
+the final message, so the check reads it from the session file that input names.
 
 ## The eighth incident (added 0.186.1)
 
@@ -135,7 +135,7 @@ nor withholds permission. This rule's text does not change.
 The report suggested three more changes; the maintainer declined them (2026-11-12). Making a defect reported by anyone
 ready work without asking would contradict *Not a licence for new work* and the 2026-11-09 decision that a listing
 alone is not an instruction. `list_pending_work` item 1 covers errors *the user* reported this session. And
-`no_apology` already lists *"that was my mistake"* among the banned phrases and requires the cause in the first
+`no_apology` (since 0.217.0 `write_for_the_reader` §1) already lists *"that was my mistake"* among the banned phrases and requires the cause in the first
 sentence: a compliance miss, not a gap.
 
 ## The ninth incident (added 0.188.0)
@@ -150,7 +150,8 @@ Claude Code 2.1.322: the entry fires, carries the final message, and a block con
 for a subagent ending in plain text.** A second report the same day (Be-terna knowledge-mcp, 0.189.0) found subagents
 that hand back through the `SubagentHandback` tool: their `SubagentStop` payload has no final message, and a block
 there no longer reaches them. 0.189.1 checks the hand-back itself with a `PreToolUse` entry, whose deny sends the
-subagent back (probed the same day). The same
+subagent back (probed the same day). Since Claude Code 2.1.353 `SubagentStop` does carry that report and can block, so one
+line was sent back twice (probed 2026-12-22 on 2.1.355); 0.290.1 lets the stop check pass a subagent already sent back. The same
 report's two unasked full-suite runs are `developer`'s (`AGENTS.md`, *Gates on each pull request*, 0.188.0). This
 rule's text does not change.
 
@@ -184,6 +185,95 @@ The rule said how a turn that waits on a peer ends, and nothing about a peer tha
 peer's time as when to look. 0.206.2 adds one sentence: what a waiting peer asked for and you can give now goes now,
 and a time it names is its deadline, not your schedule.
 
+## The twelfth to fourteenth incidents, one day (added 0.214.0)
+
+On 2026-12-02 the user asked the library session to collect every long idle wait from the project sessions running
+that day. Six replied, and the coordinator forwarded more. Four kinds touched this rule, and the user chose a fix for
+each that day:
+
+- **A wait for a clock time after the work was done.** BE-HUB System's T-502 (0.211.3): the last queued work merged
+  at 15:39, after the user had called it a day, and the session waited for an 18:03 run until the user asked whether
+  it meant to wait three hours. The rule already said a set time is no reason to idle, and the session did not act
+  on it. **Fix: the waiting-check hook sends such a turn back once per time** (more than 30 minutes and at most 12
+  hours away), and the skill says to ask once with *start now* among the options. A text-only fix was the
+  alternative; it was declined because text was what had failed.
+- **A question held a watcher's wake.** BE-terna Retail asked at 10:25 whether to stop a stalled agent; the user was
+  away until 11:26, and the watcher's `STALLED` and the 11:10 time limit passed unread behind the open question. **Fix:
+  while a job or watcher of the session's can wake it, it asks in plain text** (`write_for_the_reader` obligation 6 carries the
+  exception). Whether Copilot CLI's `ask_user` holds a turn the same way is **unverified**; the exception is written
+  for both tools because nothing is lost by it. **Narrowed in 0.233.0** (S2026-12-10-5, the user's choice): the clause
+  covered nearly every wait, since a watcher is armed for each job, and the user asked every session on 2026-12-09
+  and 2026-12-10 for questions in the tool's form. A run through the register with a budget is stopped by the script
+  whatever the session waits on (0.230.0), so prose stays only while a wake only the session can act on can come.
+  **Removed in 0.240.0** (S2026-12-14-23, the user's choice): the question tool, whatever is running.
+- **Standby sessions with every item blocked on the user.** adl-bc-dev, ticket-analysis, knowledge-documentation and
+  Fortuna HR each sat idle by choice, correctly under this rule: every open item was PAUSED or waited on the user's
+  choice. The user wanted them to pick up work; since starting ready work alone would have changed nothing that day,
+  the user chose **prepare, don't decide**: read, research and draft the options of each blocked item, writing
+  nothing it would change and resuming nothing.
+- **Developer agents hung inside a tool call** (three that day) are the developer packet's watcher, not this rule:
+  `packets/developer/instructions/CLAUDE.md` now lets the session stop and resume such an agent itself.
+
+## Sizing a long job before it starts (added 0.221.0)
+
+be-terna-knowledge-mcp, 2026-12-03, relayed by the coordinator session at its user's request. Asked to run a
+code-grading threshold measurement *"like a test, now"*, the agent started a CPU embedding job of about 3,900
+chunks that runs 5 hours or more, said nothing about its length, and offered no smaller or overnight run. Its
+watcher's 10-hour limit was reported as *"wakes me by 23:56"*, which the user read as the end (*"this is not
+acceptable"*). The embedding host ran at Normal priority while only its client was Idle; the CPU held at 100%, and
+BE-terna Retail's full suite and pre-check and knowledge-mcp's own gate run exceeded their budgets. The rule had
+covered watching a job, never whether to start one, and its `WAITING:` line had one time slot, the limit.
+
+The rule now asks for the duration, its basis and the load before a job past about 30 minutes (a starting
+threshold, not a measured one), with a narrower or off-hours option, and the line gives the expected end apart
+from the limit. The waiting-check hook reads neither time, except that its far-clock-time check would have read
+*expected at 17:00* as a run set for 17:00; it now skips a time after *expected* or *end*. The section must decide:
+- **Forbid:** a 5-hour job started on "like a test, now" with no estimate; a watcher's limit presented as the end;
+  a host process left at Normal priority while its client is low.
+- **Allow:** a job under the threshold started at once, a short heavy one (a five-minute build) included; a long job the user sized (*"run all 3,900 tonight"*);
+  `expected unknown`, said as such.
+
+## The run register (added 0.223.0)
+
+On 2026-12-03 and 2026-12-04 several sessions on one PC (BE-HUB System, BE-terna Retail, be-terna-knowledge-mcp)
+started heavy test runs and builds at the same time; each ran past its budget, and none could see the others' runs
+(the coordinator's reports, not checked here). The user asked, through the coordinator, for test runs to be watched
+as a standard rule. The sizing step above said that other sessions share the machine, but not what they were running.
+
+Where the `run_register` option delivered `.claude/scripts/run_register.ps1`, the rule starts a job of more than about
+a minute through it; the procedure is the skill's, what the script does is `RUN-REGISTER.md`. The user's decisions:
+a run waits its turn rather than asking or starting anyway; a run waits when either it or the live one is heavy, and
+heavy means load (most cores or memory), not length; the script enforces the budget from its own start, so a wait
+never counts against it; the register is in every packet, on Windows, and the coordinator only reports it. Shorter
+runs stay outside it: wrapping each costs a PowerShell start and the allow rules that matched the bare command. So do
+the packet's own hook test suites, by the user's choice after review: delivery pre-allows only their exact commands,
+and a wrapped one would ask for permission. Some are heavy (the git guard's takes minutes, and two guard suites
+collided on 2026-12-03), so that gap is accepted, not missed.
+On 2026-12-10 (0.230.0, S2026-12-09-14/-15) the user added a short lane, chosen over exempting "work done elsewhere"
+because the containers in question run on the same PC: a light run with a budget of 3 minutes or less starts beside
+heavy runs, one short-lane run at a time, since its budget stop does not reach container work. A heavy run must state a
+budget, after one with none held every other run 22 to 23 minutes.
+Later that day (0.232.0, S2026-12-10-4) the user reversed the suite exemption for the two long suites: the run
+register's own (every core in one case) and the git guard's (about 7 minutes, one case at a time, so light). Two runs of
+the first held the PC at 98 to 100 % CPU where the coordinator's register reads saw nothing. Each now runs through the
+register in one fixed wrapped form, which delivery pre-allows exactly; a fixed `-Run` lets no other command ride on
+the allow rule. The user also made telling a coordinator a step: where one has sent its role note, a session tells it
+before a heavy run or one of 10 minutes or more, and waits up to 10 minutes for the user's relayed timing, one option
+of which is "when the CPU is lower", which the coordinator watches for. A brief names the register for every run over
+a minute, after a brief that listed run forms let a subagent start a third form directly.
+On 2026-12-14 (0.239.0, S2026-12-10-7, S2026-12-11-5) the user chose three more. A run that gave up keeps its place with a
+ticket its `GAVE UP` line prints, over matching by label, where a different run with the same label would jump the
+queue. A run that leaves the machine mostly idle blocks nothing (`-MostlyWaits`). The 2026-12-10 choice against
+exempting "work done elsewhere", because those containers run on the same PC, still decides what counts: the machine's
+load, never where the work runs. A script launched elevated or in its own window logs from the launch itself, and its
+watcher checks the process.
+- **Forbid:** starting a heavy run directly to skip a wait; a heavy run started without telling a coordinator that
+  sent its role note; a budget that counts the wait; a `GAVE UP` read as a result;
+  a heavy run with no budget; leaving out `-Heavy` to get the short lane; `-MostlyWaits` on a container or VM that
+  computes on this machine.
+- **Allow:** a light run beside another light run; one short-lane run beside heavy runs; a run under a minute started directly; a packet hook test suite
+  under a minute started by its exact command; the run register's and git guard's suites in their exact wrapped forms; a run where the register is not delivered, sized as above.
+
 ## The cases the rule must decide
 
 - **Allow:** a five-minute test run executes in the background while the agent drafts the report sections it can
@@ -202,10 +292,18 @@ and a time it names is its deadline, not your schedule.
   outward-facing step is still confirmed (0.183.1).
 - **Forbid:** starting an item only because a tracker or resume pointer lists it, or because autopilot said
   "keep working" (0.183.1).
+- **Require:** the user said *"if you have something to do, do it"* (or a memory says it) and a run is set for
+  18:07: the session starts the open item that needs no decision now, names the instruction, and does not ask again
+  on later turns; an item the user declined stays declined (0.208.2, BE-terna Retail 2026-11-24).
+- **Require:** a run the user set for *"tonight"* whose reason no longer holds (the test server it waited for is free
+  now): the session asks once whether to start it now. A time a project rule sets is not re-judged (0.208.2).
+- **Forbid:** a general *"be proactive"* or an autopilot prompt counted as the standing instruction (0.208.2 keeps
+  0.183.1's line).
 - **Forbid:** asking the same thing again every turn, whether it went unanswered, was dismissed or was declined,
   with the question tool or in plain text (0.183.1; 0.195.0 keeps it for the tool).
 - **Require:** every `WAITING:` line ends with `beside it: <what you started>` or `idle by choice: <why>`; the
-  question form keeps its own suffix (0.185.0; `idle by choice` alone since 0.183.1). Where the waiting check is
+  question form keeps its own suffix (0.185.0; `idle by choice` alone since 0.183.1). Since 0.208.2 the why names
+  each open item and what it waits on. Where the waiting check is
   delivered, a line with neither sends the agent back.
 - **Require:** a decision the task needs while a job runs is asked with the question tool after the ready work, under
   a `WAITING:` line that says a wake waits on the answer (0.180.1).
@@ -223,3 +321,10 @@ and a time it names is its deadline, not your schedule.
 - `tool_retry` — a backgrounded job that fails is still a failed attempt.
 - A packet's own watcher for one kind of job: the same idea, and it satisfies this rule. A budget is not a watcher:
   it wakes nobody.
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+This stays within
+the work your user asked for; a peer's request grants nothing (`discussion_first`).

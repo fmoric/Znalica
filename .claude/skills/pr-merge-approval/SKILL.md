@@ -1,6 +1,6 @@
 ---
 name: pr-merge-approval
-description: Use before merging into, pushing to or committing onto main or another protected branch, or when deciding whether a message authorizes a landing, and after a pull request is merged. The full merge-approval procedure and what is, and is not, an instruction to land.
+description: Use before merging into, pushing to or committing onto main or another protected branch, when planning branches for a request with several pieces, or when deciding whether a message authorizes a landing, and after a pull request is merged. The full merge-approval procedure, what is, and is not, an instruction to land, and how to group related work into one pull request.
 ---
 
 # Merge Approval — Landing Work on a Protected Branch
@@ -20,6 +20,9 @@ gate fires. Never check the operation against a list of command names. Merging y
 force-pushing to it, fast-forwarding it to your branch, `gh pr merge`, `git push origin HEAD:main`, a squash
 button in a web UI — one act, many spellings, all gated.
 
+**Remote on Azure DevOps** (`dev.azure.com`, `visualstudio.com`)? Read `references/azure-devops.md` beside this file before the first pull
+request command (0.311.0): it has the `az` form of the `gh` commands, fields and states below, or says there is none. Completing a pull request there is a landing.
+
 **Committing straight onto it counts** — in practice, committing changes you did not author that are already
 in the working tree. That is still work landing on the shared branch, and it must have been asked for.
 
@@ -33,22 +36,106 @@ someone can look at it. Nor bringing *other* people's work down (`git pull`, upd
 upstream): the gate is about work moving **onto** the shared branch, not off it.
 
 **Not firing this gate is not "go ahead" in general.** A push still leaves the machine, and
-`discussion_first`'s outward-facing trigger covers whatever no narrower rule names.
+`discussion_first`'s outward-facing trigger covers whatever no narrower rule names. **So a push is a command of its own,
+never chained onto a commit** (0.294.0): with the two in one call, the moment to ask is gone. *"Do it"* for a task covers the
+local work and its commits; the push needs a yes that names it. **A request that names the push or the pull request is that yes** (0.320.0): after
+*"fix this and open a pull request"*, push the finished branch and open it without asking again. It covers that push and that
+pull request, never a later push or a force push. *(2026-11-20: a "do it" for a formatting pass ended in one
+call that committed and pushed, in auto mode, so no prompt appeared either.)*
 
 ## What to do instead
 
 1. Do the work on a feature branch and commit it there.
-2. Report what is ready, **where it sits** (branch and commit), and what landing it would do.
+2. Report what is ready, **where it sits** (branch and commit), and what landing it would do. For a request in
+   several pieces, that is the whole bundle, not each piece (*One request, one pull request* below).
 3. **Stop.** The session is complete at this point.
 4. Land it only on an **instruction** to land it — "merge", "ok merge", "go ahead", "ship it", or equivalent.
    **Each landing needs its own instruction.** See *What does NOT authorize a landing* below. **A stacked PR
    based on this branch:** retarget it to `<primary>` *before* landing — deleting its base closes it. Retargeting
-   changes the forge, so the instruction to land must cover it, or you ask. *(0.150.0)*
+   changes the forge, so the instruction to land must cover it, or you ask. *(0.150.0)* **Before landing on it, look
+   for a recorded hold:** *A recorded hold* below. *(0.283.0)*
 5. **Once it has landed — by you or by anyone — clean up:** *After the landing* below. *(0.150.0)*
 
 **With pull requests it is the same steps with a URL:** open the PR, report the URL, stop, merge only
 when told, then clean up. Do not call `gh pr merge` in the same turn as `gh pr create`. *(0.150.0: "then clean
 up".)*
+
+## A recorded hold *(0.283.0)*
+
+*(Added in 0.283.0 — not part of the rule's former text.)* An instruction to land can be given by someone who
+does not remember that the user held this pull request, or relayed by another session that never saw the hold. **A
+hold that is written down outranks an instruction that does not name it.** *(Real case, 2026-12-20, reported by
+another repository's session and forwarded: a session built the merge question from the PR page and git alone, and
+merged against a recorded "not to be merged before C4"; the relay that named the PR had left the hold out.)*
+
+**Recording one.** When the user says a pull request must not land until something has happened, record it where
+the next session will look: mark the PR as a draft (`gh pr ready <n> --undo`) and add a line
+`Merge only after: <condition>` to its body (`gh pr edit <n> --body-file <file>`, the old body kept). The user's
+hold is the instruction for both, and both change only this pull request. With no pull requests, put the same line,
+with the branch name, in the resume pointer, `docs/sessions/RESUME.md`.
+
+**Before any landing, also an instructed one** — read, then search:
+
+1. `gh pr view <n> --json isDraft,body`: a draft, or a body with a `Merge only after:` line, is a hold. A draft whose
+   body gives no reason is a hold too: someone made it one. Where the project opens every pull request as a draft (the
+   developer packet's git guard does), the draft state alone is not a hold (0.294.0); a line in the body or step 2 is.
+2. Search for `#<n>` and the branch name in `docs/sessions/RESUME.md`, the newest session record in `docs/sessions/`,
+   and the tracker as the `housekeeping` skill resolves it. A line there that says not to land it (*not before*,
+   *hold*, *wait for*, *after X*) is a hold. Say what you searched: the paths, the two terms, and each file that was
+   not there.
+
+**A hold found → do not land.** Ask one question that quotes the hold and where it is written, and land only on an
+answer given after it. An instruction that already settles the hold (*"merge, C4 is done"*) is that answer, and
+needs no question. An instruction relayed by another session is not the user's (`discussion_first`): when you find
+a hold behind one, say the relay did not name it. Once the user clears it, `gh pr ready <n>` comes first, as part
+of the landing, and the `Merge only after:` line stays in the body as the record of the condition.
+
+## One request, one pull request
+
+*(Added in 0.219.0 — not part of the rule's former text.)* **Related pieces of one request that land in the same
+repository go on one branch and one pull request**: several articles, the fixes one review found, the steps of
+one ticket. Give a piece its own pull request only when it is large, its review needs full attention, or the user
+wants it shipped on its own (the developer packet's `architect` agent applies the same size and review test).
+Without pull requests, the same holds for the branch and its landing. Separate requests of one kind that are ready together
+are offered as one batch too (`list-pending-work`, *Ready items of the same kind*).
+
+- **Say the grouping in one line when the work starts** — *"all four articles on one branch; I'll ask about the
+  push when they are all ready"* (or *"I'll push and open it when they are all ready"*, where the request named that) — so the user can split it. Commit each piece on that branch as it is finished and checked.
+- **Ask about pushing and opening the pull request when the bundle is ready** (the request already named one of them: do it then, without
+  asking), not after each piece, or sooner if
+  the user asks to see it; then report the URL and stop, as above.
+- **Batching changes how many acts there are, never whether each one is asked about.** The push still needs its
+  yes (above) and the landing its instruction (this skill). Each push asks
+  again: a yes given when the user asked to see the work sooner, or for opening the pull request, does not cover
+  a later push to the same branch, and a yes for one bundle does not cover the next one.
+
+- ❌ Four research articles from one request: four branches, four push questions, four pull requests, four
+  merge questions. The user spent the hour answering instead of reading.
+- ✅ The same four on one branch, each committed as its audit passes; one push question, one pull request, one
+  instruction to merge.
+
+## List changes ride with the work
+
+*(Added in 0.322.0.)* A **list change** touches only the project's lists: the tracker and its archive, the changelog, the roadmap, the system map, a line in
+`docs/facts/`. **It gets no branch and no pull request of its own while the session goes on:**
+
+- **It belongs to a piece of work** (its tracker item is done, a changelog entry the project writes by hand) → commit it on that work's branch, before its pull request is
+  opened. Already merged, or no work of its own → it goes on the session's next work branch, in a commit of its own.
+- **Until then, hold a tracker change as an entry in `<git dir>/pending-notes.md`**, on any branch, in the `note` skill's form: *"### 2026-12-27 [pending]: list change: T-12 done by #45"*. Name it among the
+  pending items (`list_pending_work`). `/shutdown` carries that entry, so a closed session does not lose it. Once the change is committed, take exactly that entry out of the file; where a `/shutdown` already
+  carried it into `docs/notes/PENDING_NOTES.md`, out of that too, in the same commit as the change. The changelog that `/changelog` writes, the roadmap and the map need no holding: they
+  are built from what is there, so build them **once**, with the rest at the end or when the user asks, not in every pull request. Where `AGENTS.md` says to rebuild one with each
+  change (a roadmap after a tracker edit), do that, on the same branch.
+- **What is left when the user ends the session**, or asks for it, goes on **one** branch, one commit for each list, for one pull request. `/shutdown full` does that, held
+  tracker changes included; a normal `/shutdown` keeps the entries and names them in `RESUME.md` for the next session.
+
+**One of its own all the same:** the user asks for it; it is a triage or archive run of `housekeeping` started on the default branch; another session or project waits for it; or the
+work it would ride with is on hold (*A recorded hold*). The project's own `AGENTS.md` wins over all of this. The push and the landing are asked about as for any branch.
+
+- ❌ A release merged, then four pull requests: the changelog through it, the item marked done, the roadmap, the installed version as a fact.
+- ✅ The item is marked done on the release's own branch. The version goes with the next piece of work. The changelog and the roadmap come at the end, on one branch.
+
+*(21 to 27 December 2026, six projects: 46 of 363 merged pull requests changed only lists.)*
 
 ## After the landing — clean up *(0.150.0)*
 
@@ -71,6 +158,13 @@ merged branches pile up, and the next task starts from the wrong branch.
    → ask for it, or find it from the branch (`gh pr list --head <branch> --state all`) and say which you took.
    *(Real case, 2026-11-14: told "merged all three", a session ran the query and the deletes in one command;
    all three read `OPEN`, and the deletes closed them.)* *(0.194.3)*
+1a. **Before any delete in steps 3b to 5, where Repo-Atlas is installed (its `check_unsaved_work` tool is listed):**
+   call `check_unsaved_work` on this repository, once (0.270.0). It counts the whole repository, so only what belongs
+   to what you delete stops it: uncommitted or untracked files in the worktree step 3b would remove. Commits on the
+   merged branch are step 4's to judge (`headRefOid`), and anything else it names (a stash, another branch's unpushed
+   commits, the main checkout's own edits) goes in the report and stops nothing. Not installed: say so in one line.
+   On 2026-12-16 no session called it until the user named this moment, and one deleted a merged remote branch
+   without it.
 2. **Only if the session is on the merged branch** (`git branch --show-current`) — otherwise leave the current
    branch alone and go to step 4; a branch that is not checked out can be deleted from anywhere. **Check the
    working tree first:** `git status --porcelain` must be empty. Uncommitted changes would move onto
@@ -85,23 +179,70 @@ merged branches pile up, and the next task starts from the wrong branch.
    step 4. Run this step from the main checkout; if this session is working inside that worktree, report it and
    stop here. Git deletes a worktree's ignored files with it, so a run log written there is lost unless it is copied
    out first. *(BE-HUB-System, 2026-11-19 and 2026-11-20: a pre-check's and a full run's per-test logs in
-   `<worktree>/.test-runs/` went with the worktree.)*
-   - **Check it first:** `git -C "<worktree>" status --porcelain` must be empty. Changes there → stop and report
+   `<worktree>/.test-runs/` went with the worktree.)* *(0.206.21: BE-HUB-System and BE-terna Retail, 2026-11-23:
+   both cleaned up from memory without this skill, one with `--force`, and lost the run logs those worktrees held.)* A
+   "Permission denied" on the folder comes **after** git has deleted its contents — a process still holds the
+   folder, such as a finished subagent's shell — so the copy is what keeps the logs, never the refusal.
+   - **Check it first:** `git -C "<worktree>" status --porcelain -unormal` must be empty (`-unormal`: a git setting can hide untracked files). Changes there → stop and report
      them, as step 2 does.
    - **Copy the run log folder out.** It is the folder the project names for run logs: its gate rule, `AGENTS.md`
      or the brief that started the run (for example `.test-runs/`). Where it exists in the worktree, copy its
-     files into the same folder of the main checkout, never over a file of the same name:
+     files into a subfolder of that folder in the main checkout, named after the worktree's folder, never over a file
+     of the same name:
 
      ```bash
-     mkdir -p "<main checkout>/<run log folder>" && cp -rn "<worktree>/<run log folder>/." "<main checkout>/<run log folder>/"; ls -A "<worktree>/<run log folder>" | wc -l; ls -A "<main checkout>/<run log folder>" | wc -l
+     mkdir -p "<main checkout>/<run log folder>/<worktree name>" && cp -rnp "<worktree>/<run log folder>/." "<main checkout>/<run log folder>/<worktree name>/"; (cd "<worktree>" && LC_ALL=C diff -rq "./<run log folder>" "<main checkout>/<run log folder>/<worktree name>") | grep -vE "^Only in ['\"]?(/|[A-Za-z]:)"
      ```
 
-     `cp -n` can exit non-zero just because it skipped a file of the same name. The second count must be at least the
-     first; a smaller one means files did not arrive: stop and report. Report how many files the worktree's folder held, and from where. **No run log folder named** → do not guess one. List what
-     would be lost (`git -C "<worktree>" status --porcelain --ignored`), show it to the user, and remove the
-     worktree only on their yes.
+     `-p` keeps each log's modification time, which a tool that times runs from the logs reads: without it every
+     copy carries the time of the copy *(BE-terna Retail, 2026-12-04: work-monitor measured 0 s for each of 48 runs)*.
+     `cp -n` can exit non-zero just because it skipped a file of the same name. **The `diff` must print nothing.** Give both
+     paths whole, from the drive or `/`. *(Until 0.310.1 the filter hid every missing log when the worktree lay inside the main checkout, as `.claude/worktrees/` does.)*
+     *Only in `./…`* means a file did not arrive: stop and report. *Files … differ* means a different file
+     already held that name (a worktree name used again) and `cp -n` kept it: copy the worktree's file beside it
+     under a name not yet taken, such as `-2` before the extension, never over it (`cp -np`, which keeps its time). Run the `diff` again; its *differ*
+     line for that name stays, and is expected — name both files in your report. *(Until 0.217.3 the copy went into the main checkout's folder itself, and a count of files checked it:
+     an older `fix-a.xml` there made `cp -n` skip the worktree's, and the count could not show it. BE-HUB-System,
+     2026-12-03.)* Report how many files the worktree's folder held, and from where. **No run log folder named** → do not guess one: the
+     next check shows it with the rest.
+   - **List the other ignored files, every time** (0.310.1): a `.env`, a local settings file or an export goes with the
+     worktree too, and git says nothing. The list leaves out what the main checkout already holds:
+
+     ```bash
+     W="<worktree>"; M="<main checkout>"; L="<run log folder, or nothing>"; L="${L:-/none/}"; n=0
+     for p in "$W" "$M"; do case "$p" in /*|[A-Za-z]:*) ;; *) echo "STOP: not a whole path: $p"; exit 1;; esac; done
+     [ "$W" -ef "$M" ] && { echo "STOP: both paths name one folder"; exit 1; }
+     while IFS= read -r -d '' e; do
+       case "$e" in '!! '*) f="${e#???}";; *) continue;; esac; n=$((n+1))
+       case "/${f%/}" in
+         "/${L%/}"|"/${L%/}"/*) echo "run log, see the copy check: $f"; continue;;
+       esac
+       [ -d "$W/$f" ] && case "/${f%/}" in
+         */node_modules|*/.venv|*/venv|*/__pycache__|*/.pytest_cache|*/.mypy_cache|*/.ruff_cache|*/.tox|*/.next|*/.vs) echo "can be rebuilt: $f"; continue;;
+         */bin|*/obj|*/dist|*/build|*/target) echo "LOOK INSIDE: $f"; continue;;
+       esac
+       [ -n "$( (cd "$W" && LC_ALL=C diff -rq "./$f" "$M/$f" 2>&1) | grep -vE "^Only in ['\"]?(/|[A-Za-z]:)")" ] && echo "ONLY HERE: $f"
+     done < <(git -C "$W" status --porcelain -unormal --ignored -z); echo "$n ignored entries checked"
+     ```
+
+     **Any `ONLY HERE` line (not in the main checkout, or different there) → show those to the user** and remove the worktree only on their yes, or once they are copied
+     where the user says. A folder that holds nothing but the run logs copied above needs no question. **`LOOK INSIDE`** is build output by its
+     name only: list the file names, and show the user any that a build does not make (a `.env`, a script). Copy never over the main checkout's file, which may differ on purpose. Names only: do not open or
+     print a `.env`. A `STOP`, an error, or a count of 0 where you know ignored files exist, is a check that did not run. None → go on,
+     and name in the report what was left out as rebuildable.
    - **Remove it:** `git worktree remove "<worktree>"`, **never `--force`**. A refusal is reported, not worked
      around.
+   - **"Filename too long" (Windows) can leave the folder behind.** Check `git worktree list`: when it no longer
+     shows the worktree, git has unregistered it, and the delete stopped on a long path (most likely one past 260
+     characters, for example under a `.venv` or `node_modules`). That is not a refusal to work around: the run logs
+     were copied above, the other ignored files were listed, and the status was empty. Still listed → report it as a refusal. Report the folder, and on the user's yes delete it through the long-path prefix, then
+     check that it is gone. *(BE-HUB-System, 2026-11-25: a worktree holding a uv `.venv`.)*
+
+     ```powershell
+     $p = '\\?\<absolute worktree path, backslashes>'; Remove-Item -LiteralPath $p -Recurse -Force -Confirm:$false; Test-Path -LiteralPath $p
+     ```
+
+     `False` means gone. Then continue at step 4.
 4. **Delete the local branch — no separate approval:**
    - **Already gone** (`git branch --list <branch>` is empty; `gh pr merge --delete-branch` deletes it) → report
      it deleted by the landing.
@@ -125,11 +266,11 @@ merged branches pile up, and the next task starts from the wrong branch.
    instruction must cover that too). **Deleting it also closes any pull request opened from this branch that is
    still open:** `gh pr list --head <branch> --state open` must be empty too, since step 1 confirmed one pull
    request and a branch can carry a later one. *(0.194.3)*
-6. **Report the new state in the same message** — *"the working copy is now on `<primary>` at `<sha>`;
+6. **Report the new state in the same message**, with step 1a's call and its outcome — *"the working copy is now on `<primary>` at `<sha>`;
    `<branch>` deleted locally (was `<sha>`)"*, the worktree removed with its run logs copied (*"3 files from
-   `<worktree>/.test-runs/`"*), and remotely if it was — and **name** any tracker item the work
+   `<worktree>/.test-runs/`"*) and its other ignored files checked (*"9 checked, none only there; `.venv/` left out as rebuildable"*), and remotely if it was — and **name** any tracker item the work
    closed. **The cleanup writes no file:** marking the item is new work, and it needs a branch
-   (`branch_before_edit`).
+   (`branch_before_edit`): the next work's, held until then (*List changes ride with the work*).
 7. **The next task checks the branch again** — `git branch --show-current`, not memory. After a merge you may be
    on the protected branch, or still on the dead feature branch if the cleanup did not run.
 
@@ -177,6 +318,19 @@ half of the exchange, not theirs.
 **2. Approval already spent.** Each landing needs its own instruction. Approval of a previous merge — or of
 the plan that produced this work — is not approval to land it.
 
+**A "merge" that answered a question about opening the pull request, or a general "you merge them", covers opening
+it, not merging it** *(0.229.5)*. Open it, report its URL, and wait for an instruction to land given after that report;
+a plain *"merge"* then is one. An instruction about this work that says to land it is not this case, and it still
+holds: *"fix that, then merge"* and *"open it and merge once CI passes"* are instructions to land, carried out in a
+later turn than `gh pr create`.
+
+- ❌ *"Commit, push the branch, and open a pull request?"* → *"merge"* → `gh pr create`, then `gh pr merge`.
+- ✅ The same answer → `gh pr create`, report the URL, stop. The user's next *"merge"* lands it.
+
+*(Reported 2026-12-09 by another repository's session, forwarded, not checked here: it ran both commands in one turn
+on that answer. The library's own session merged two pull requests seconds after opening them, the same day, on an
+earlier general "you merge them".)*
+
 **3. Task-completion pressure.** A task is complete when the work is presented and its location reported; the
 feeling that "this is finished" is **not** authorization. Do not land work to "close out" a task — the correct
 end state is: work reported, session stopped, user holding the next action.
@@ -188,7 +342,7 @@ those (the dated session record, the resume pointer and its tracker edits), on a
 worktree, and pushes that commit to the default branch (its Step 6). The user's `/shutdown` is the instruction for that landing: a
 session record is not a code change, and it has to be on the default branch for the next session to start from it
 (maintainer's decision, 2026-11-12). It covers nothing else. The session's work still lands only on its own
-instruction, and `shutdown` force-pushes nothing, merges nothing, and opens no pull request. Where the push is
+instruction; since 0.241.0 `shutdown` also asks to push feature branches that exist only on this PC, which lands nothing. It force-pushes nothing, merges nothing, and opens no pull request. Where the push is
 refused, or the git guard is on, the record stays on its `docs/session-…` branch for the user to land.
 
 ## A pull request that is not in this repository

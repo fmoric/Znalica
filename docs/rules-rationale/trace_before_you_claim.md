@@ -51,6 +51,16 @@ worded as not traced. The brief itself was left ungated on purpose (maintainer's
 that takes a brief reads the code to do the work, and a trace before every brief would repeat that reading in
 the main session. One occurrence.
 
+## The fourth incident (added 0.211.2)
+
+On 2026-11-30 a delivered AL/Business Central project designed fixes for two E-Document bugs from its own code and
+Microsoft's source, and gave options marked *Recommended*. It searched neither the knowledge server nor Microsoft Learn
+until its user asked whether it had researched or guessed. By its account, Learn then documented a matching rule that
+one recommendation, already committed, differs from, and the lookup raised two possible problems the other design had
+missed. `knowledge_before_framework_code` was loaded and already forbade this. A likely part of the cause was here: this rule
+took a vendor's `file:line` as a source, and only the skill said the other rule still governed. The proposal now names
+its curated source, or says *silent*, *unreachable* or *not searched*. That session's account, not reproduced in the library.
+
 ## Why a rule of its own, and not a part of `self_review`
 
 `self_review` fires before work is reported done, and a reply drafted in chat for the user to send is not always
@@ -63,5 +73,11 @@ found this had already written a local rule in the same form; this is that rule,
 - `report_what_you_examined` — a result carries its scope. Here the scope is the path, and it has to be complete.
 - `self_review` — the finished artifact is re-read. Re-reading a draft does not trace the system it describes.
 - `knowledge_before_framework_code` — where a claim about *external* code gets its source. This rule asks whether the
-  whole path was traced, and that path may run through external code.
+  whole path was traced and whether the proposal names that source, and that path may run through external code.
 - `write_for_the_reader` — a draft the user sends onward is held to this rule (its obligation 2).
+
+## Moved out of the rule in 0.215.1
+
+These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.
+
+the step that decides it is often earlier.

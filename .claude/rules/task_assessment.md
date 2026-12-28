@@ -7,11 +7,15 @@ paths:
 
 **Trigger 1 — at the start of any non-trivial task**, not after already reaching for built-in tools:
 
-1. **Scan the available specialized tools** — the tool list, or a tool search.
+1. **Scan the available specialized tools and skills** — the tool list, the skill list, or a tool search.
 2. **Read their descriptions** — they are the routing table; a list of bare names is not. If you routed from
    names alone, say so.
 3. **Try the matching tool first** — fall back to the built-in search and read tools only if none fits.
 4. **For complex or multi-step work**, reason it through first.
+
+**A skill's output is the skill's to make.** About to write the report, board or workbook a skill exists to
+produce — by a fresh script or by re-running the last run's script → run the skill instead. A script may reshape
+the skill's output; it never replaces the run.
 
 A task is trivial (skip the gate) only for a single-line/typo change or a one-sentence factual answer.
 
@@ -25,4 +29,4 @@ disclosing that is not permission to skip the tool; Trigger 1 step 3 still stand
 wording"*), say it once plainly, and keep working; never block. A stricter local rule wins. A tool you expected
 and do not have is `no_silent_tool_loss`'s.
 
-Examples, and how this pairs with `report_what_you_examined`: `.claude/skills/task-assessment/SKILL.md` (Copilot: `.github/skills/task-assessment/SKILL.md`).
+Examples, and how this pairs with `report_what_you_examined`: the `task-assessment` skill.

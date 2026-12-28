@@ -32,7 +32,18 @@ payload that carries a `timestamp`: Copilot's has one, and Claude Code's has non
 write a start twice for the same session and agent id. **This rests on a field Claude
 Code does not send today:** if it ever adds a `timestamp`, Claude lines stop without an error, so a re-delivery's
 live check (one subagent, one start and one stop line) is what catches it. A subagent can stop twice, when the
-waiting check sends it back: both stops are written, and the last one is its end.
+waiting check sends it back: both stops are written, and the last one is its end. **A subagent resumed by
+`SendMessage` writes a stop line and no start line** (BE-HUB-System and BE-terna Retail, 2026-11-22: one
+code-reviewer start, then three stops), so each resume adds a stop to the same agent id. **Claude Code also sends
+`SubagentStop` events that are no subagent of yours:** a stop line with `tool: claude`, an agent id,
+`agent_type: null`, `parent: null` and no start line for that id. A Prima NAV session that started no subagent wrote
+two (2026-11-23), and BE-HUB-System, BE-terna Retail and Violeta logged the same shape. Which call sends them is not
+measured. The log keeps them, and `work-monitor` counts them apart, as not subagent runs (0.207.1).
+
+**Claude Code's `web-fetch` subagent is never in the log** (0.307.5). Claude Code sends no `SubagentStart` and no
+`SubagentStop` for it: in a probe on 2.1.358 a `general-purpose` subagent of the same session sent both. In seven projects'
+logs, read on 2026-12-26, all 34 `web-fetch` runs were missing, on versions 2.1.332 to 2.1.358, against one start line
+missing among 1,150 runs of other types. `work-monitor` counts them from Claude Code's own subagent files.
 
 **Cost.** One PowerShell start per subagent start and stop, and **none per tool call**. On Copilot CLI each hook
 runs before the work continues. It took about 3 s per hook in the 2026-11-18 measurement, one Windows machine, so

@@ -9,7 +9,10 @@
       "Edit(/.github/hooks/**)",
       "Edit(/.claude/settings.json)",
       "Edit(/.claude/scripts/leftover_processes.ps1)",
-      "Edit(/.claude/scripts/tests/**)"
+      "Edit(/.claude/scripts/tests/**)",
+      "Edit(/.claude/scripts/guard_dispatch.*)",
+      "Edit(/.claude/scripts/shell_write_guard.*)",
+      "Edit(/.claude/scripts/run_register.ps1)"
     ],
     "allow": [
       "Bash(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_search_guard.ps1)",
@@ -19,7 +22,19 @@
       "Bash(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_activity_log.ps1)",
       "PowerShell(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_activity_log.ps1)",
       "Bash(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_waiting_check.ps1)",
-      "PowerShell(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_waiting_check.ps1)"
+      "PowerShell(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_waiting_check.ps1)",
+      "Bash(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_guard_dispatch.ps1)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_guard_dispatch.ps1)",
+      "Bash(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_shell_write_guard.ps1)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_shell_write_guard.ps1)",
+      "Bash(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_run_register.ps1)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_run_register.ps1)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -List)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -List)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -History)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -History)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job \"run register tests\" -Heavy -BudgetMinutes 15 -ExpectMinutes 8 -Run \"powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_run_register.ps1\")",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job \"run register tests\" -Heavy -BudgetMinutes 15 -ExpectMinutes 8 -Run \"powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/tests/test_run_register.ps1\")"
     ]
   },
   "hooks": {
@@ -29,9 +44,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command 'if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH) { & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/search_guard.ps1) }'; exit 0",
-            "timeout": 15,
-            "statusMessage": "Checking for unbounded searches"
+            "shell": "powershell",
+            "command": "set \\' ; powershell -NoProfile -ExecutionPolicy Bypass -Command \"if (\\$env:CLAUDE_PROJECT_DIR -and -not \\$env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne \\$false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path \\$env:CLAUDE_PROJECT_DIR .claude/scripts/guard_dispatch.ps1) }\"; exit 0 #'; if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne $false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/guard_dispatch.ps1) }; exit 0",
+            "timeout": 45,
+            "statusMessage": "Checking the command against the project's guards"
           }
         ]
       },

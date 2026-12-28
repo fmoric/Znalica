@@ -58,7 +58,11 @@ query** (within `tool_retry`'s attempt cap) — do not silently fall back to rea
 
 *(Added in 0.154.0 — not part of the rule's former text.)* The backstop above does not wait for a read. A reply
 can assert how a platform behaves without your ever reaching for its source — you reason past the edge of the
-code you did read — and then the read trigger never fires. So check the reply itself, before you send it:
+code you did read — and then the read trigger never fires. So check the reply itself, before you send it, and
+any file you write for a reader outside the team (a partner, a client, a university) the same way, an idea or
+brainstorm list included once it is in that file. *(0.210.3: seven thesis topics went into a spreadsheet for a
+university, each resting on an unchecked "standard Business Central does not do X".)* A claim that the platform
+**lacks** something is a claim about how it behaves:
 
 1. **Find every sentence that says how something you did not write behaves** — the platform, the runtime, a
    library, a service, a format. *"Both numbers roll back"*, *"the background session may not see it yet"*,
@@ -84,11 +88,14 @@ source-derived belief is never "already confirmed."
 
 ## If the curated source is silent — that is different from unreachable
 
-- **Consulted and genuinely silent** (the article or doc has nothing on it): reasoning from source is
-  legitimate — but **tag the answer** (`task_assessment` → "tag the answer, don't stop"): say you derived the
-  behaviour from source, unverified against a curated source. Never present it as established fact.
-- **File the gap** *(0.197.1)*: if a connected tool's description says it files research requests or knowledge
-  gaps (on the reference knowledge server, `propose_research`), file one for what was missing, with the arguments
+- **A store miss is not silent yet** *(0.211.3)*: a connected store that does not answer sends you to the
+  authoritative docs or spec (the vendor's documentation, the standard, its official examples). A search that ran
+  and returned nothing relevant is a miss; one that failed to run is unreachable.
+- **Consulted and genuinely silent** (the store, where one is configured, and the docs, where any exist, were
+  searched and none answers; if you found no docs, say where you looked): reasoning from source is legitimate — but
+  **tag the answer** (`task_assessment` → "tag the answer, don't stop"): say you derived the behaviour from source, unverified against a curated source. Never present it as established fact.
+- **File the gap** *(0.197.1)* on a store miss, whether or not the docs answered *(0.211.3)*: if a connected tool's
+  description says it files research requests or knowledge gaps (on the reference knowledge server, `propose_research`), file one for what was missing, with the arguments
   that description names. The searches you tried are the failed queries.
   - **Once per gap.** If a tool lists open requests (the reference server's `get_research`), check it first and
     file nothing when the gap is already there. One request per missing topic, not per sub-question.
