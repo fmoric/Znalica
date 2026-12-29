@@ -6,6 +6,14 @@ live work is in `TODO.md`.
 ## Done
 
 <!-- archived 2026-12-29 -->
+- [x] **Find out why the activity log records stops with no start and no agent type.** *(T22. Done 2026-12-29. New 2026-11-21.
+  packet-owned.)* The 2026-11-21 re-delivery session started no subagent, yet `.agent-activity/2026-11-21.jsonl` holds
+  four `stop` lines for it (19:40–19:45 UTC) with `agent_type: null` and no matching `start`. The likely source is the
+  harness's own background agents firing `SubagentStop`; not traced.
+  - **Fix direction:** once the cause is confirmed, have `activity_log.ps1` skip or label a stop whose agent type is
+    empty, so `work-monitor` does not count it.
+  - **Closed 2026-12-29:** covered since packet 0.207.1, delivered here with 0.328.0. `ACTIVITY-LOG.md` names these
+    stops as no subagent run, and `work-monitor` counts them apart. Which call sends them is still not measured.
 - [x] **Stop the Unity build from rewriting two asset files with line-ending-only changes.** *(T7. Done 2026-11-21. New 2026-11-17.)*
   Each batch build rewrote `LiberationSans SDF - Fallback.asset` and `VoiceLibrary.asset` with only line-ending
   changes, and both were reverted by hand. The repository has no `.gitattributes`.

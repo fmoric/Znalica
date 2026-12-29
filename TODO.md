@@ -10,7 +10,7 @@ carry the same dates.)*
 | 2027-01-03 | T12, T3 | Check the hooks in fresh sessions; decide on the knowledge server | no PR for the checks |
 | 2027-01-10 | T4 (step 10), T18, T19 | Rebase, fix the silent break suggestion, test, then the player checks; watch the developer agent's hand-back in the same run | PR #17 |
 | 2027-01-10 | T17 | The product owner's decision on the roadmap files; **PAUSED** until then | a decision |
-| 2027-01-10 | T14, T15, T16, T21, T22 | Send the packet findings together | one report to ai-agent-templates |
+| 2027-01-10 | T14, T15, T16, T21, T23 | Packet findings: the first four were reported on 2026-12-29 (filed there as S2026-12-29-9); T23 is still to send | a report to ai-agent-templates |
 | 2027-01-17 | T9 | Merge the copied round code, before T10 changes the same screens | its own PR |
 | 2027-01-31 | T10 | The decisions, then the tech spec | the spec first, then its slices |
 | 2027-02-14 | T11, T6 | The parent PIN, and "05" in the answer box: both turn on leading zeros in `AnswerEntry` | one PR |
@@ -166,13 +166,6 @@ carry the same dates.)*
     `docs/process/PR_GATES_PRECHECK.md` before you select.
   - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); partly covered in
     0.345.0: the brief cites the file, but does not say to open it first.
-  - importance: low · due: 2027-01-10
-- [ ] **Find out why the activity log records stops with no start and no agent type.** *(T22. New 2026-11-21.
-  packet-owned.)* The 2026-11-21 re-delivery session started no subagent, yet `.agent-activity/2026-11-21.jsonl` holds
-  four `stop` lines for it (19:40–19:45 UTC) with `agent_type: null` and no matching `start`. The likely source is the
-  harness's own background agents firing `SubagentStop`; not traced.
-  - **Fix direction:** once the cause is confirmed, have `activity_log.ps1` skip or label a stop whose agent type is
-    empty, so `work-monitor` does not count it.
   - importance: low · due: 2027-01-10
 - [ ] **Check to-do lines that say a pull request is not merged against the forge.** *(T23. New 2026-12-29.
   packet-owned.)* T7 said PR #18 was "not merged" until the 2026-12-29 triage, though it was merged on 2026-11-21; the
