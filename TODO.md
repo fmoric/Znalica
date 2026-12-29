@@ -105,6 +105,8 @@ carry the same dates.)*
   checks.
   - **Fix direction:** one line in `/deliver-packet` §4 naming the review a re-delivery PR needs, or that its §4
     checks stand in for it.
+  - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); still open in
+    0.345.0 (text search).
   - importance: low · due: 2027-01-10
 - [ ] **Make `/assess-delivery` branch before it writes its report.** *(T15. New 2026-11-20. packet-owned.)* Its §5
   says where to write `<slug>.md` (`docs/assessments/`, else the project root) but has no branch step, so the
@@ -112,12 +114,16 @@ carry the same dates.)*
   moved to `docs/assess-delivery-2026-11-20` before any commit. The 2026-11-18 assessment branched by itself.
   - **Fix direction:** one line in `/assess-delivery` §5: before writing, check the branch and create
     `docs/assess-delivery-<date>` when it is the protected one.
+  - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); still open in
+    0.345.0 (text search).
   - importance: low · due: 2027-01-10
 - [ ] **Run `/assess-delivery`'s Copilot tool-list check on a cheap model.** *(T16. New 2026-11-20. packet-owned.)*
   §4c signal B runs `copilot -p … --agent <name>` at each agent's pinned model, though listing tools needs no
   judgment. The 2026-11-20 assessment spent 23.85 AI credits on three runs: code-reviewer 12.56 and design-reviewer
   10.67 (Sonnet-pinned), reader 0.62 (Haiku-pinned).
   - **Fix direction:** pass `--model <a low-cost model>` to signal B's runs; the tool list does not depend on the model.
+  - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); still open in
+    0.345.0 (text search).
   - importance: low · due: 2027-01-10
 - [ ] **Build the roadmap the user asked for in PR #17.** *(T17. New 2026-11-21.)* Two doc-writer runs were stopped by
   API safeguards (`[reasoning_extraction]`): on Sonnet 5.5 (`req_011ChFrXyNhqA1kfcM8B4rhY`) and on Opus 5.5
@@ -125,6 +131,9 @@ carry the same dates.)*
   `feat/break-suggestion` checkout; the HTML is probably unfinished. The product owner kept them to read. **PAUSED**
   until the product owner decides on them; do not resume without explicit instruction.
   - **Fix direction:** after the read, keep and finish the files, or rebuild the roadmap in a later session.
+  - **2026-12-29:** the template library found that the `sequential-thinking` tool's description caused such
+    stops, and removed the tool in 0.206.0. Its test showed this on Sonnet 5.5 only, so the Opus stop may have
+    another cause. Still PAUSED.
   - importance: medium · due: 2027-01-10
 - [ ] **Make the break suggestion speak even when the last answer's clips are missing.** *(T18. New 2026-11-21.)* The
   step 10 review's second round (PR #17) found that a `VoicePlayer.Play` whose clips are all missing finishes inside
@@ -155,6 +164,8 @@ carry the same dates.)*
   and said so; the budget it used happened to match.
   - **Fix direction:** one line in `hand-off-a-change`'s developer brief (*Gate*): open
     `docs/process/PR_GATES_PRECHECK.md` before you select.
+  - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); partly covered in
+    0.345.0: the brief cites the file, but does not say to open it first.
   - importance: low · due: 2027-01-10
 - [ ] **Find out why the activity log records stops with no start and no agent type.** *(T22. New 2026-11-21.
   packet-owned.)* The 2026-11-21 re-delivery session started no subagent, yet `.agent-activity/2026-11-21.jsonl` holds
@@ -162,6 +173,12 @@ carry the same dates.)*
   harness's own background agents firing `SubagentStop`; not traced.
   - **Fix direction:** once the cause is confirmed, have `activity_log.ps1` skip or label a stop whose agent type is
     empty, so `work-monitor` does not count it.
+  - importance: low · due: 2027-01-10
+- [ ] **Check to-do lines that say a pull request is not merged against the forge.** *(T23. New 2026-12-29.
+  packet-owned.)* T7 said PR #18 was "not merged" until the 2026-12-29 triage, though it was merged on 2026-11-21; the
+  two session records in between did not correct it.
+  - **Fix direction:** in `/shutdown` Step 1c or `/initialize`, read the state of each pull request that an open item
+    names, and report the items whose text disagrees.
   - importance: low · due: 2027-01-10
 
 ## Done
