@@ -101,6 +101,8 @@ fact before, and, for work said to be impossible here, at what this machine has:
   if it keeps them. **Open the records your search names**, not only their titles: on 2026-12-14 a session told its user
   that a test was not possible on that PC, while two session records its own search had listed that morning said the user held
   the certificate it needs.
+- **The user's own documents outside the repository** (0.348.0), where a documents or artifact tool is loaded: search its list for the topic. A session said that a
+  product had no onboarding; the user had written its spec there two days before.
 - **The tool's own records for this project** — Claude Code keeps each project's session transcripts (`.jsonl`
   files) and its `memory/` folder under `~/.claude/projects/<this project's folder>/`; Copilot CLI keeps a
   folder per session under `~/.copilot/session-state/`, with the session's notes in its `plan.md` and `files/` (0.326.0); search only the
@@ -149,7 +151,14 @@ them); a note or memory that says a tool cannot is history to re-check, not a li
 - **It is the user's by rule or by their decision** — a password, a permission or elevation prompt, a payment, a sign-in,
   a step a project rule or a recorded decision gives them (*"the user runs plugin updates"*): hand it over as
   `write_for_the_reader`'s hand-off, the last thing in the reply.
+- **A script the user will start is tried here first** (0.348.0), up to the step that only they can do, where that part needs no yes (above); else say
+  that it was not tried.
 - **Otherwise try it.** Hand over only what no tool reached, each with what you tried and the tool's answer.
+- **A setup step that you ask for names the doubt it settles** (0.351.0): *"with test data in the sandbox I can see whether the posting
+  is refused; without it that stays unverified"*. If you cannot name a doubt, do not ask for the step.
+- **Check the answer where a tool can** (0.351.0). When the user answers with a fact about the system, or says that a step is done, and one
+  read would show it, make that read before you build on the answer, never on production (`production_is_read_only`). If it shows something else, say what you read and where, and ask; do not
+  say that they are wrong (`no_fabrication`). A preference or a decision is not checked: it is theirs.
 
 - ❌ A company setup in a test sandbox was handed to the user on a three-week-old memory note that the browser tool
   could not upload a file; the upload tool was never loaded, and most of the steps needed no upload at all. The user
@@ -177,7 +186,8 @@ file may lack it, and then no session loads the list. Missing → tell the user 
 ```
 
 - **Nothing stands between the bold statement and its marks.** More text goes in bullets indented under the entry (0.290.0): in one
-  project text in between made Recallwright skip both facts in the file.
+  project text in between made Recallwright skip both facts in the file. **`checked` stays the last mark** (0.348.0): its source runs to the end of the marks, so plain
+  text after it is read as part of the source.
 - **Type:** access, decision, preference, lesson or state. **Importance:** *must know* only where a session without it would
   tell the user something false or redo finished work; else *useful* or *background*. **Status:** current or replaced.
 - **Topics** are the words a later session would search for, in each language the project uses.

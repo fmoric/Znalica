@@ -2,7 +2,7 @@
 
 `.claude/scripts/run_register.ps1` keeps one list of the test runs, builds and long jobs that agent sessions on this
 Windows machine start through it, Claude Code and Copilot CLI alike, so that **a run waits its turn** instead of
-running beside another session's heavy run (0.223.0, the `run_register` option), except one short light run at a time
+running beside another session's heavy run (0.223.0, the `run_register` option), except two short runs at a time
 (the short lane, step 2) and a run that leaves this machine mostly idle (`-MostlyWaits`, step 2).
 
 **Why it exists.** On 2026-12-03 and 2026-12-04 several sessions on one PC started heavy test runs at the same time,
@@ -12,7 +12,7 @@ and start time. The `work_while_waiting` rule now starts a job of more than abou
 ## What it does
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "<label>" [-Heavy] [-NormalPriority "<name>,..."] [-BudgetMinutes N] [-ExpectMinutes N] [-MaxWaitMinutes 60] [-MostlyWaits] [-Ticket <id>] -Run "<cmd.exe command line>"
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "<label>" [-Heavy] [-NormalPriority "<name>,..."] [-BudgetMinutes N] [-ExpectMinutes N] [-MaxWaitMinutes 60] [-MostlyWaits] [-CalmWaitMinutes 10] [-HardBudget] [-Ticket <id>] -Run "<cmd.exe command line>"
 ```
 
 or, with `-RunFile <path>` in place of `-Run` (0.262.0), a script file: a `.ps1` runs under Windows PowerShell
@@ -31,18 +31,32 @@ file or a `%` in its path is exit 64 with nothing started. The QUEUED line names
    A call nested in a registered run is exempt; it runs inside its parent's budget.
 2. **It waits while a conflicting run is live**: one already running, or one queued before it, where either run is
    heavy. *Heavy* is about load: the run holds most of the cores or memory while it runs, however short. Two light runs
-   never wait for each other, except two short-lane runs. **The short lane** (0.230.0): a light run with `-BudgetMinutes`
+   never wait for each other, except in the short lane. **The short lane** (0.230.0): a light run with `-BudgetMinutes`
    of 3 or less and no `-MostlyWaits` waits only
-   for another short-lane run, one at a time, and starts beside any heavy run, which in turn never waits for it. On
+   while the lane's two places are taken (0.338.0; one place before), and starts beside any heavy run, which in turn never waits for it. On
    2026-12-09 light runs of 1 to 9 seconds waited 2 to 30 minutes behind other sessions' heavy runs, and three gave up.
    Its budget stop ends its own processes (step 5); work it hands to a container or a running server goes on, so the
-   lane limits how many such runs overlap a heavy one, not what each one's work takes. The lane needs the budget, not
-   an estimate, because only the budget is enforced. While it waits it writes a line every 30 seconds, `RUN-REGISTER: WAITING <time> for
+   lane limits how many such runs overlap a heavy one, not what each one's work takes. **A light run with a longer budget takes the lane by itself** (0.334.0) when it has a `-BudgetMinutes` and `-ExpectMinutes` of 3 or less, a heavy run holds it and
+   a place is free; of several, the one queued first, a ticket's place counting. It writes `SHORT LANE <time>: ... starts beside ...` and keeps its budget. The others go on waiting and start together after the heavy run.
+   Before that only a budget of 3 or less gave the lane, because only the budget is enforced: so a wrong estimate can keep a light run beside a heavy one until its budget
+   ends. Past its estimate it no longer holds the lane against a run with a budget of 3 or less, so that one still waits about 3 minutes at most for it. In the history of 27 and 28 December 2026, 19 of the 29 light runs that waited over 30 seconds expected 3 minutes or less: 83 minutes of waiting, and 8 gave up.
+   **A heavy run that expects 3 minutes or less passes too** (0.338.0), whatever run holds it, light or heavy: one heavy run in the lane at a time, and only after its wait for a calmer CPU (below). It has that wait while the other run is still going and keeps no place meanwhile, so beside a run that loads the PC it usually starts after the full 10 minutes, on a loaded PC. In the history of
+   27 to 29 December 2026, 8 such runs waited 1.0 hours for 0.1 hours of work; one waited 30 minutes and ran 49 seconds. A replay of that history gave 4.3 hours of waiting for all short runs with one place and 1.0 with two, short heavy runs
+   included. It took every run to be as fast beside others as alone and left out a heavy run's CPU wait, so expect less. While it waits it writes a line every 30 seconds, `RUN-REGISTER: WAITING <time> for
    <state> <project>/<job> (...)`, its blocker's budget included (`stops by <time>` once it runs), so the agent's watcher sees its log grow.
+   **The line ends with the probable start** (0.341.0): `; probable start 11:52, or 12:05 if each run ahead uses its whole budget`, and so does `GAVE UP`. It plays the queue forward
+   from the estimates and budgets the runs ahead gave, and is worked out anew at every look. It is no promise: it leaves out extra time at a budget, runs queued after this one, and how long a wait for a calmer CPU takes (where a run ahead
+   is in one, the line says so). A run with no estimate, or past it, counts to its budget; one that then has no budget makes the start `unknown`.
    **`-MostlyWaits`** (0.239.0) marks a run during which this machine stays mostly idle, such as a deploy or a test on
    a remote host: it waits for no run and holds none, whatever its length. It needs a budget and excludes `-Heavy`
    (exit 64 otherwise). The script takes the agent's word for it. A container or VM that computes on this machine is
    not such a run: it loads the CPU like a local one, and its budget stop does not reach the work inside.
+   **A heavy run also waits for a calmer CPU** (0.333.0), once no other run holds it back (one that takes the short lane: once a place is free): until the PC averaged under 60 %, read first over 5
+   seconds and then over 30, with a line per look, `WAITING <time> for a calmer CPU (84 %, limit 60 %)`. The wait ends 10 minutes by the clock after it began
+   (`-CalmWaitMinutes`, `0` for no such wait), or after half of `-MaxWaitMinutes` where that is shorter, and never later than `-MaxWaitMinutes` after the run queued; then the run starts anyway and writes `CPU STILL HIGH`. While
+   only a high CPU holds it, light runs start past it and past the heavy runs behind it. (A run that waits this way for a place in the short lane lets only short runs pass.) Where the time ran out while another run held it, the line is `CPU WAIT OVER` instead: there was no new reading. One that passed then holds it like any other run, so with a short
+   `-MaxWaitMinutes` it can still give up. A CPU that cannot be read is one `CPU not read` line and no wait. On 2026-12-28 a full suite started at about 90 % was
+   stopped at its 8-minute budget; on a calm PC it took 56 s.
 3. Past `-MaxWaitMinutes` (60 by default) it writes `RUN-REGISTER: GAVE UP ...`, removes its entry and exits **75**
    without starting the command. The agent reports that to you; it is not a test result. **The line ends with a
    ticket** (0.239.0): the same run started again with `-Ticket <id>` within 60 minutes keeps its first queue time, so
@@ -78,6 +92,12 @@ file or a `%` in its path is exit 64 with nothing started. The QUEUED line names
    when the script exits, unless it spared a build server or the run is nested, in which case they keep running. It
    stops them the same way if it is interrupted while the command runs. Which processes are the run's,
    and which build servers it leaves, is below.
+   **On a busy PC a run that still works gets half its budget again, once** (0.333.0): where the PC averaged 80 % or more since `STARTED`, the run's own load included,
+   and the run's own processes used at least 3 seconds of processor time in the last minute, it writes `BUDGET EXTENDED ... it stops by <time>`, and `-List`
+   shows the new end. A run that hangs without computing is stopped at its budget; one that computes in an endless loop gets the extra time too. None
+   with `-HardBudget`, for a nested run or without a job object. Work in a container or a server that already ran does not count as the run's own.
+   On 2026-12-28 11 runs were stopped at their budget, 22 % of that day's run time; how many the extra time would have saved is not known.
+   `ENDED` and `BUDGET STOP` say how busy the PC was (`the PC averaged 91 % CPU`) and how much extra time was used. On a busy PC `BUDGET STOP` also says why a run got none: `no extra time: its processor time in the last 60 s was 0.4 s`.
 6. It always removes the entry, and exits with the command's own exit code. **A process the run started that is still
    running then is named at the end of the `ENDED` line** (0.299.0): `STILL RUNNING: 4 process(es) this run started (cmd
    1234, ...)`, known build servers and what they started left out. Where that cannot be checked, the line says so. It is not stopped, the register no longer lists it, and no budget ends it. On
@@ -89,7 +109,7 @@ coordinator's `fleet-status` shows them.
 
 **The history** (0.319.0): each run that queued leaves one line when it ends. `run_register.ps1 -History [-Days 7]` adds
 them up per project and per day: runs, hours run and waited, runs stopped at their budget with their hours and share, runs
-that gave up, and runs lost because their script was killed. It starts nothing. A run counts on the day it ended.
+that gave up, and runs lost because their script was killed, and since 0.333.0 the runs that got extra time, with those stopped all the same. It starts nothing. A run counts on the day it ended.
 
 ## What it does not do
 
@@ -107,6 +127,9 @@ that gave up, and runs lost because their script was killed. It starts nothing. 
 - **It cannot answer a prompt** (0.270.0). The run's window is hidden, so a sign-in, `Get-Credential`, `Read-Host` or
   `y/N` in it waits unseen until the budget stops it. Register only a run that finishes without one: a saved sign-in,
   and the tool's no-prompt switch (`-NonInteractive`, `--yes`, `GIT_TERMINAL_PROMPT=0`).
+- **In copies older than 0.338.0 the lane has one place, and a short heavy run waits like any heavy one:** such a copy's short run waits while either place is taken, so a newer one can start before it, and while it waits it counts as one of the two places.
+- **In copies older than 0.334.0, a run with a budget of 3 or less waits for one that took the lane by its estimate** until that run ends, also past its estimate.
+- **In copies older than 0.333.0, light runs too wait behind a heavy run that waits for the CPU:** at most its 10 minutes longer.
 - **Copies older than 0.239.0 know no `-MostlyWaits`:** a heavy run started by one still waits for such a run.
 - **Copies older than 0.230.0 in other projects on the same PC share the folder.** They know no short lane (an old
   heavy waiter waits for a running short-lane run, at most its budget) and still accept a `-Heavy` run with no budget,
@@ -116,7 +139,8 @@ that gave up, and runs lost because their script was killed. It starts nothing. 
 - **It does not outlive its own process.** An entry lives as long as the script's process does, checked by process
   ID and start time, so a reused ID never keeps a dead entry alive. A script killed hard (not interrupted, a tool
   timeout for example) leaves its entry until the next read removes it, and its command stops with it (below).
-- **It does not judge load.** Whether a run is heavy is the agent's call, and low memory is a warning, never a wait.
+- **It does not judge how heavy a run is.** That is the agent's call. It reads the PC's CPU (steps 2 and 5), and low memory is a warning, never a wait. The
+  limits, 60 %, 10 minutes, 80 % and half the budget, are chosen from one day, not proven; the history's figures are there to check them.
 - **It never stops another run**, and the coordinator only reports what it shows.
 - **It does not replace a project's own lock or worker cap**: where a gate rule records one, that rule still decides.
 - **Its lock is per Windows session.** Two logons of the same user at once (a remote session beside the console)
@@ -150,11 +174,11 @@ that gave up, and runs lost because their script was killed. It starts nothing. 
 One small JSON file per live run in `%TEMP%\agent_runs`, named after the script's process ID and start time: the
 project folder's name (never its full path, which can hold your login), the job label, whether it is heavy, the
 process ID, when it queued and started, the expected end, its budget and the time the budget ends, whether it is in the
-short lane or mostly waits, and its state. A run that gave up leaves a `<id>.ticket` file with its project folder's name,
+short lane or mostly waits, whether it waits only for the CPU, and its state. A run that gave up leaves a `<id>.ticket` file with its project folder's name,
 job label, kind and first queue time; it is removed when used, or by the next run that queues or gives up once it
 is 60 minutes old. **The history** is one file per month, `history-<yyyy-MM>.tsv`, tab-separated with a header: when the run queued,
 started and ended, the repository's folder name (from a worktree too), the job label, its kind, budget and estimate in minutes,
-seconds waited and ran, the exit code, and the outcome: `ended`, `budget stop`, `gave up`, `interrupted`, `error` (the
+seconds waited and ran, the exit code, the outcome, and since 0.333.0 the PC's average CPU while it ran and the extra minutes it got. The outcome is `ended`, `budget stop`, `gave up`, `interrupted`, `error` (the
 register's own) or `lost` (its script was killed). `budget stop` tells a stop from a command that exits 124 itself. The current
 month and the three before it are kept. A line that cannot be written is one `history not written` line in the run's
 output; the run and its exit code stand. Nothing else, and nothing outside that folder.
@@ -166,7 +190,7 @@ Its output never prints the folder's expanded path either. A run's file is remov
 |---|---|
 | the command's own | it ran (a command that itself exits 75 or 124 is told apart by the `ENDED` line) |
 | 75 | gave up waiting; the command did not run |
-| 124 | stopped at `-BudgetMinutes` |
+| 124 | stopped at `-BudgetMinutes`, extra time included |
 | 70 | an error in the script itself (0.239.0): an `ERROR` line says where, and the run's processes were stopped. Until 0.239.0 such an error ended with exit 0 |
 | 64 | `-Job` missing, neither or both of `-Run` and `-RunFile`, a `-RunFile` that is missing, has a `%` in its path or is not a `.ps1`, `.cmd` or `.bat`, a `-BudgetMinutes` or `-ExpectMinutes` that is not a number above zero (use a point: `7.5`; leave it out for none), a `-Days` that is not a whole number from 1 to 999, a `-Heavy` run with no `-BudgetMinutes`, a `-MostlyWaits` run with none or with `-Heavy`, or not Windows (a parameter PowerShell cannot bind exits 1) |
 
@@ -188,8 +212,9 @@ queue plus the run can pass the tool's 10-minute limit):
 
 The suite's own result line (`N/N passed`) comes before the register's `ENDED` line. A `GAVE UP` (exit 75) means the
 suite did not run: say *not run*, with what it waited behind; a `BUDGET STOP` (exit 124) means it did not finish:
-quote the line. Neither is a pass. The other packet suites take
-under a minute and run directly. The command runs under `cmd.exe`, which looks for a bare program name on `PATH`
+quote the line. Neither is a pass. The developer packet's agent
+watcher suite is a heavy run too (0.358.0): its command is in `AGENT-WATCHER.md`, *Test it*, and is not pre-allowed. The other packet
+suites are short and run directly, by their pre-allowed commands; on a busy PC one can take longer than a minute. The command runs under `cmd.exe`, which looks for a bare program name on `PATH`
 only (0.232.0): a program in the working folder is named `.\name`. Until 0.232.0 every packet suite ran directly, so that the delivered allow rules kept
 matching; on 2026-12-10 two runs of this register's suite held a PC at 98 to 100 % CPU where no register read could
 see them, and the user chose to send the two long suites through the register.
@@ -201,7 +226,7 @@ The suite (run it in its wrapped form above; the bare command below is what that
 runs against a register folder of its own and checks waiting, first come first served, giving up, the budget stop,
 nested calls, dead entries, exit codes, `-List`, the ticket that keeps a place, the mostly-waits run, an error in the script itself, the `QUEUED` line, the refused budgetless heavy run, `-RunFile` (a `.ps1` with quotes and a redirect, a `.cmd`, a last program's failure, and the refusals), the short lane, that a bare program name is never taken from the working folder, a hard-killed wrapper, the build servers a stop leaves (a nested
 run's included), a process started while a stop runs, and that stop under one CPU-bound process per logical core
-reading no process details through WMI and leaving nothing behind when it gives up, and that a program asking to leave the job is refused and stopped with the run (0.265.0), and that a failed run file says its error and `ENDED` names what a run left (0.299.0), and the history's lines and totals (0.319.0) (0.234.2: no longer a time limit,
+reading no process details through WMI and leaving nothing behind when it gives up, and that a program asking to leave the job is refused and stopped with the run (0.265.0), and that a failed run file says its error and `ENDED` names what a run left (0.299.0), and the history's lines and totals (0.319.0), and the wait for a calmer CPU and the extra time, under a made-up CPU load (0.333.0), and the lane a short expected run takes by itself (0.334.0), its two places and the short heavy run in it (0.338.0), and the probable start (0.341.0) (0.234.2: no longer a time limit,
 since a correct stop took 16.9 s on a shared, loaded PC; the case prints the stop time as an `INFO` line). On one PC it took 53 to 58 s for 24 of those cases, and
 138 s for all 26 with other sessions' runs going (both 2026-12-07), and 5 min 14 s for all 36 on 2026-12-10, with no
 registered run live afterwards (load from unregistered work was not measured): its cases wait, so a busy PC takes longer. Cases

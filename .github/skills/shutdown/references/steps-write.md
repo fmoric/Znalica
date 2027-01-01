@@ -154,6 +154,10 @@ date is part of the ID (`S2026-12-27-5`), look for today's (`'S2026-12-27-[0-9]+
 with an ID you can see in the file. The items you add in this run count too. **Where `AGENTS.md` says a command gives the IDs, add
 the item without one:** (f)'s run gives it.
 
+**The tracker uses importance marks** (`grep -ciE "^[[:space:]]+[-*+] importance:" <tracker>` prints more than 0) → each item you add gets one, as its first sub-point:
+`- importance: high · due: 2027-01-18 · blocks: <what waits for it>`, the last two only where true. *High*: a date within 30 days, a customer or legal duty, data or money at
+risk, or other work waits; *low*: nobody is worse off without it for three months; else *medium*. The user confirmed it in Step 3. The order is `/housekeeping triage`'s.
+
 Rules — each is a tracker convention, not a preference:
 
 - **Append only.** Do not edit or delete existing items; superseded reasoning is struck through and kept, so
@@ -249,7 +253,7 @@ echo "CHANGED:"; git -C "$w" diff --name-only; git -C "$w" ls-files --others --e
 - **Any other path** → Step 6 does not commit: its *Any other path in the list* case. Name the paths and the command.
 - **The failure case: another exit code** (`124` is the 5 minutes running out), **no `exit:` line** (the call was cut off, as it can
   be where the shell has no `timeout`: check first that the command has stopped), **no `ready` line, a refusal, or a command
-  not run.** The record lands without the pages. If the command ran, undo what it wrote; this puts back the staged files and removes
+  not run.** The record lands without the pages; where a roadmap check stops Step 6's commit for that, commit once more with `ROADMAP_CHECK=off` before `git` (0.337.0; that check only, never `--no-verify`). If the command ran, undo what it wrote; this puts back the staged files and removes
   the rest, in the temporary worktree only, which the branch check guards:
 
   ```bash
@@ -391,7 +395,7 @@ git -C "<worktree>" commit -m "docs(sessions): <date> <slug>"
 ```
 
 Use the project's own commit format where `AGENTS.md` or `CONTRIBUTING.md` names one (`commit_conventions`).
-**The commit fails** (a hook, no `user.name`, signing) → stop: leave the worktree, report its path and git's message.
+**The commit fails** (a hook, but not the roadmap check in (f)'s failure case or in the two commits after a rebase below, which are made with `ROADMAP_CHECK=off` before `git` where that check stops them; no `user.name`, signing) → stop: leave the worktree, report its path and git's message.
 From here on the record is safe whatever the push does: the commit is on a branch.
 
 **3. Push.** One of three, decided before pushing:
@@ -509,6 +513,7 @@ first of all. For each declined or failed branch give the exact command,
 - **what Step 3b pushed**: each branch with its sha on the remote; or *"nothing existed only here"*, with the number of
   branches checked; and any branch taken as already landed;
 - **any finding that had nowhere to go** (Step 0's no-tracker branch), so it is not silently lost;
+- **the to-do check** (Step 2; 0.340.0), one line: findings compared, near-duplicates found, trackers it did not read; or *not run*, with why;
 - **held notes** (Step 4 (d)): how many were carried, skipped and removed from the held file, and how many are
   still held, and why;
 - **the pages built from the tracker** (Step 4 (f)), when Step 2 found a command and the tracker changed: *rebuilt and landed*,

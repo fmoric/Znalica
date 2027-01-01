@@ -5,6 +5,36 @@ live work is in `TODO.md`.
 
 ## Done
 
+<!-- archived 2027-01-01 -->
+- [x] **Say which review a re-delivery pull request gets.** *(T14. Done 2027-01-01. New 2026-11-20. packet-owned.)* `self_review`
+  sends code to the code-reviewer agent, and `/deliver-packet` §4 does not say whether a re-delivery's packet text
+  counts. PR #14 (0.205.6) merged with no review; its check was the byte-for-byte reproduction of 0.199.3 and the §4
+  checks.
+  - **Fix direction:** one line in `/deliver-packet` §4 naming the review a re-delivery PR needs, or that its §4
+    checks stand in for it.
+  - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); still open in
+    0.345.0 (text search).
+  - **Closed 2027-01-01:** covered in packet 0.351.0, delivered here with 0.359.0. `/deliver-packet` §4 now says that its
+    checks stand in for a code review, and that a reviewer reads only the files where project text and packet text
+    were joined.
+- [x] **Make `/assess-delivery` branch before it writes its report.** *(T15. Done 2027-01-01. New 2026-11-20. packet-owned.)* Its §5
+  says where to write `<slug>.md` (`docs/assessments/`, else the project root) but has no branch step, so the
+  2026-11-20 assessment wrote the report on `master`, against `branch_before_edit`; it was caught after the write and
+  moved to `docs/assess-delivery-2026-11-20` before any commit. The 2026-11-18 assessment branched by itself.
+  - **Fix direction:** one line in `/assess-delivery` §5: before writing, check the branch and create
+    `docs/assess-delivery-<date>` when it is the protected one.
+  - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); still open in
+    0.345.0 (text search).
+  - **Closed 2027-01-01:** covered in packet 0.351.0, in the plugin's skill at 0.359.0. `/assess-delivery` now looks at the
+    branch before it writes its report, and offers a work branch on a protected one. Not yet seen in a real run.
+- [x] **Check to-do lines that say a pull request is not merged against the forge.** *(T23. Done 2027-01-01. New 2026-12-29.
+  packet-owned.)* T7 said PR #18 was "not merged" until the 2026-12-29 triage, though it was merged on 2026-11-21; the
+  two session records in between did not correct it.
+  - **Fix direction:** in `/shutdown` Step 1c or `/initialize`, read the state of each pull request that an open item
+    names, and report the items whose text disagrees.
+  - **Closed 2027-01-01:** covered in packet 0.356.0, delivered here with 0.359.0. `/housekeeping` looks up the issues and
+    pull requests that open items wait for, and reports each item whose text disagrees. Not yet seen in a real run.
+
 <!-- archived 2026-12-29 -->
 - [x] **Find out why the activity log records stops with no start and no agent type.** *(T22. Done 2026-12-29. New 2026-11-21.
   packet-owned.)* The 2026-11-21 re-delivery session started no subagent, yet `.agent-activity/2026-11-21.jsonl` holds

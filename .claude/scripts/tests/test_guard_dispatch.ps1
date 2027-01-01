@@ -23,7 +23,7 @@ function Find-Real([string]$file) {
     return $null
 }
 
-function Invoke-Script([string]$file, [string]$payload, [hashtable]$envs) {
+function Start-Script([string]$file, [string]$payload, [hashtable]$envs) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = 'powershell'
     $psi.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $file + '"'
@@ -35,8 +35,19 @@ function Invoke-Script([string]$file, [string]$payload, [hashtable]$envs) {
     $outTask = $p.StandardOutput.ReadToEndAsync(); $errTask = $p.StandardError.ReadToEndAsync()
     $b = [System.Text.Encoding]::UTF8.GetBytes($payload)
     $p.StandardInput.BaseStream.Write($b, 0, $b.Length); $p.StandardInput.Close()
-    if (-not $p.WaitForExit(60000)) { try { $p.Kill() } catch { }; return @{ Out = ''; Err = 'timeout'; Code = -1 } }
-    return @{ Out = $outTask.Result; Err = $errTask.Result; Code = $p.ExitCode }
+    return @{ P = $p; Out = $outTask; Err = $errTask }
+}
+function Wait-Script($h) {
+    if (-not $h.P.WaitForExit(60000)) { try { $h.P.Kill() } catch { }; return @{ Out = ''; Err = 'timeout'; Code = -1 } }
+    return @{ Out = $h.Out.Result; Err = $h.Err.Result; Code = $h.P.ExitCode }
+}
+function Invoke-Script([string]$file, [string]$payload, [hashtable]$envs) { return (Wait-Script (Start-Script $file $payload $envs)) }
+function Invoke-Many([object[]]$calls) {
+    # Independent calls, @{ File; Payload; Envs }, at most 6 at a time (0.344.0) -> their results, in the order given.
+    for ($k = 0; $k -lt $calls.Count; $k += 6) {
+        $batch = @($calls[$k..([Math]::Min($k + 5, $calls.Count - 1))] | ForEach-Object { Start-Script $_.File $_.Payload $_.Envs })
+        foreach ($h in $batch) { Wait-Script $h }
+    }
 }
 
 function Payload([string]$cmd, [string]$cwd) {
@@ -126,9 +137,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $scripts $g) -Destination $one; Copy-Item -LiteralPath $dispatcher -Destination $one
         if ($g -eq 'git_scope_guard.ps1') { Copy-Item -LiteralPath (Join-Path $scripts 'git_scope_guard.py') -Destination $one }
         foreach ($c in $configs.Keys) { [System.IO.File]::WriteAllText((Join-Path $one $c), $configs[$c]) }
-        foreach ($c in $probes) {
-            $alone = Invoke-Script (Join-Path $one $g) (Payload $c $cwd) $envs
-            $via = Invoke-Script (Join-Path $one 'guard_dispatch.ps1') (Payload $c $cwd) $envs
+        $ran = @(Invoke-Many @(foreach ($c in $probes) { foreach ($f in @($g, 'guard_dispatch.ps1')) { @{ File = (Join-Path $one $f); Payload = (Payload $c $cwd); Envs = $envs } } }))
+        for ($i = 0; $i -lt $probes.Count; $i++) {
+            $c = $probes[$i]; $alone = $ran[2 * $i]; $via = $ran[2 * $i + 1]
             $aloneKind["$g|$c"] = Kind (Decision $alone.Out)
             Check "real $g alone = through the dispatcher: $($c -replace '\r?\n', ' / ')" ((Decision $alone.Out) -eq (Decision $via.Out) -and $via.Code -eq 0) "alone: $(Decision $alone.Out) | via: $(Decision $via.Out) | err: $($via.Err)"
         }
@@ -192,16 +203,20 @@ try {
 
     # 3. Every subset of installed guards: exactly the installed ones answer, in order.
     $names = @{ 'search_guard.ps1' = 's'; 'worktree_guard.ps1' = 'w'; 'full_suite_guard.ps1' = 'f'; 'shell_write_guard.ps1' = 'h'; 'git_scope_guard.ps1' = 'g' }
-    $bad = @()
+    $bad = @(); $calls = @(); $expects = @()
     for ($mask = 0; $mask -lt 32; $mask++) {
         $d = NewDir ("sub$mask")
         $want = @()
         for ($i = 0; $i -lt 5; $i++) {
             if ($mask -band (1 -shl $i)) { StubAnswer $d $order[$i] (Ask $names[$order[$i]]); $want += $names[$order[$i]] }
         }
-        $r = Invoke-Script (Join-Path $d 'guard_dispatch.ps1') (Payload 'x' '.') $null
-        $expect = if ($want.Count) { 'ask|' + ($want -join ' | ') } else { 'none' }
-        if ((Decision $r.Out) -ne $expect -or $r.Code -ne 0) { $bad += "mask $mask : $(Decision $r.Out) (wanted $expect)" }
+        $calls += @{ File = (Join-Path $d 'guard_dispatch.ps1'); Payload = (Payload 'x' '.'); Envs = $null }
+        $expects += $(if ($want.Count) { 'ask|' + ($want -join ' | ') } else { 'none' })
+    }
+    $ran = @(Invoke-Many $calls)
+    for ($mask = 0; $mask -lt 32; $mask++) {
+        $r = $ran[$mask]
+        if ((Decision $r.Out) -ne $expects[$mask] -or $r.Code -ne 0) { $bad += "mask $mask : $(Decision $r.Out) (wanted $($expects[$mask]))" }
     }
     Check 'all 32 subsets of installed guards: each installed guard answers, none other' ($bad.Count -eq 0) ($bad -join '; ')
 

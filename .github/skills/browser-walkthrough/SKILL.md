@@ -1,6 +1,6 @@
 ---
 name: browser-walkthrough
-description: Use to check a page or web app in a real browser — after a UI change, for a manual test, to see what a page shows (console errors too), or to capture highlighted screenshots. Needs a browser tool.
+description: Use to check a page in a real browser — after a UI change, for a manual test, to see what a page shows (console errors too), or for highlighted screenshots. Needs a browser tool.
 ---
 
 # Browser Walkthrough — Look, Test and Capture in a Real Browser
@@ -63,6 +63,11 @@ Until then, fall back: for **test**, write the steps and expected results for th
   of more than a few steps. A window covered by another one can stop answering, and the tool then reports a
   timeout (*"Page.captureScreenshot timed out … renderer may be frozen"*). On that error, ask the user to bring
   the window forward, then retry the step once; a second timeout is reported, not retried again.
+
+- **Before you offer a look, say what it can show that the tests cannot, and which steps need the user** (0.347.0): a sign-in, a password,
+  an approval. Nothing only a live page shows → do not offer it. A look the user asked for, or another skill or rule requires, still runs.
+- **Still frozen after that one retry: leave the tab open** (0.347.0), and open the page once in a new tab beside it. Frozen there too → report it. Closing a tab that holds a sign-in can end the session; close it only
+  once the new one works.
 
 ## 3 — Look: what the page actually shows
 

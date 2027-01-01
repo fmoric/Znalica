@@ -47,6 +47,9 @@ The user must be able to answer with something you didn't anticipate. **A closed
 
 - **Put a decision as a question with options, a recommendation and the free answer kept** —
   `write_for_the_reader` obligation 6 sets the shape, including taking an unanticipated answer as the answer.
+- **An option that rests on a technical limit names the limit, and whether it can be removed** (0.351.0): at what cost, or *not known*.
+  *"Only nightly, because the interface allows one call a minute; the vendor can raise that on request"* leaves the user a choice that
+  *"only nightly"* hides.
 - **On the problem question, recommend nothing** — offer likely answers as options, none marked. Ask open when
   you cannot yet name them: early on, *"what feels wrong about how this works today?"* has no honest option list.
 
@@ -100,7 +103,10 @@ and the receivers it left behind were what it then killed. A one-off command tha
 
 **This is not a general instruction to ask more.** The question clause fires only on work the user did not ask
 for; once they have asked, do the work, and do not ask permission to check it (`self_review`). The
-outward-facing trigger is the deliberate exception — it fires on work the user *did* ask for.
+outward-facing trigger is the deliberate exception — it fires on work the user *did* ask for. So does the yes that
+`work_while_waiting` wants before a long or heavy run, and the one the project's `AGENTS.md` may want before a full test suite (0.355.0). Asking for the
+work, or for its checks in general, is not that yes; a project gate rule that says in those words that the run starts without asking is. A job the user
+sized needs no second one, a full test suite apart.
 
 ### Repetition is not authorization
 

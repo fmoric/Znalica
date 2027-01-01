@@ -23,6 +23,12 @@ session has no agent definition and receives all enabled servers.
 same agents since 0.286.0): not a server, not in `.mcp.json`, and not
 a fault of this machine or the delivery. Say the tool is unavailable and carry on without it.
 
+**Some plugin tools an agent lacks on purpose** (0.353.0), so report none of these as a gap: of Recallwright an agent gets only the four tools
+above, on Claude Code only; the others, `confirm` and `check_todo` among them, stay with the main session, and an agent's report names the notes it
+re-checked. Reasonwright's two go only to the five agents that analyse requirements: for `developer` and `code-reviewer` the main session runs that check
+and passes on what it found. Repo-Atlas's `register_repo` is the main session's too.
+A project may add one to its own agent files.
+
 Only for a granted-but-absent server, compare the committed `.mcp.json`. If it has **no entry**, this is a
 personal server: investigate the user's own MCP configuration, not a supposed defect in the repository.
 Do not expose tokens or other credential values while checking configuration or environment variables.

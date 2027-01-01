@@ -19,30 +19,27 @@
 # It ALWAYS exits 0: a hook that fails is a refused tool call on Copilot, and Claude Code shows the error each time.
 # Keep this file ASCII: Windows PowerShell 5.1 reads a BOM-less script as the ANSI code page.
 
+# The one table of guards. Judge runs where the guard's script is loaded already: Invoke-GuardDispatch loads it for each
+# command, guard_server.ps1 (option guard_server, 0.344.0) once per session.
 $gdGuards = @(
-    @{ File = 'search_guard.ps1'; Name = 'search guard'; Call = {
-            param($gdPath, $gdText, $gdBytes)
-            . $gdPath
+    @{ File = 'search_guard.ps1'; Name = 'search guard'; Judge = {
+            param($gdText, $gdBytes)
             try { Invoke-SearchGuard $gdText } catch { $m = $_.Exception.Message; try { Get-GuardCrashAnswer $gdText $m } catch { '' } }
         } },
-    @{ File = 'worktree_guard.ps1'; Name = 'worktree guard'; Call = {
-            param($gdPath, $gdText, $gdBytes)
-            . $gdPath
+    @{ File = 'worktree_guard.ps1'; Name = 'worktree guard'; Judge = {
+            param($gdText, $gdBytes)
             try { Invoke-WorktreeGuard $gdText } catch { $m = $_.Exception.Message; try { Get-GuardCrashAnswer $gdText $m } catch { '' } }
         } },
-    @{ File = 'full_suite_guard.ps1'; Name = 'full-suite guard'; Call = {
-            param($gdPath, $gdText, $gdBytes)
-            . $gdPath
+    @{ File = 'full_suite_guard.ps1'; Name = 'full-suite guard'; Judge = {
+            param($gdText, $gdBytes)
             Invoke-FullSuiteGuard $gdText
         } },
-    @{ File = 'shell_write_guard.ps1'; Name = 'shell-write guard'; Call = {
-            param($gdPath, $gdText, $gdBytes)
-            . $gdPath
+    @{ File = 'shell_write_guard.ps1'; Name = 'shell-write guard'; Judge = {
+            param($gdText, $gdBytes)
             try { Invoke-ShellWriteGuard $gdText } catch { $m = $_.Exception.Message; try { Get-GuardCrashAnswer $gdText $m } catch { '' } }
         } },
-    @{ File = 'git_scope_guard.ps1'; Name = 'git guard'; Call = {
-            param($gdPath, $gdText, $gdBytes)
-            . $gdPath
+    @{ File = 'git_scope_guard.ps1'; Name = 'git guard'; Judge = {
+            param($gdText, $gdBytes)
             $b = Invoke-GitScopeGuard $gdBytes
             if ($b) { [System.Text.Encoding]::UTF8.GetString($b) } else { '' }
         } }
@@ -90,7 +87,7 @@ function Invoke-GuardDispatch([byte[]]$Payload, [string]$Dir) {
         $path = Join-Path $Dir $g.File
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }   # not installed in this project
         try {
-            $a = & $g.Call $path $text $Payload
+            $a = & { param($gdPath, $gdJudge, $gdText, $gdBytes) . $gdPath; . $gdJudge $gdText $gdBytes } $path $g.Judge $text $Payload
             $a = (@($a) | Where-Object { $_ -is [string] -and $_ }) -join ''
             if ($a) { [void]$answers.Add($a) }
         } catch {

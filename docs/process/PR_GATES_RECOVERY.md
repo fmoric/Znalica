@@ -25,7 +25,8 @@ gives the log's full path to `reader` (`AGENTS.md` → *Delegating to an agent*)
   runner and its workers running, and a run still going is reported as running.
 - **A run past its budget is stopped**, by whoever started it (a run you cannot tie to its starter: the user's word), and reported with the tests it did not reach
   (0.267.0, the user's rule of 2026-12-16; a run with no budget yet is reported, not stopped). This file owns that
-  rule; the others point here.
+  rule; the others point here. **A run that the run register gave extra time is within its budget until the time its `BUDGET EXTENDED` line names**
+  (0.333.0: once, half the budget, only where it still works on a busy PC). That raises no budget: the next run gets the same one as before.
 - **A run stopped before its end**, for any reason but fixes (`AGENTS.md` covers those), **is read before
   anything re-runs: its failures are in its log.** Run each by name, as after a failed run; first check any printed
   at the moment of the stop, since a worker killed by the stop can show as one. Where the names are lost, run a

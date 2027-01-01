@@ -62,7 +62,7 @@ Two conventions that survive the confirmation:
 ### 5e. Pending notes use the same table
 
 `docs/notes/PENDING_NOTES.md` entries carry a label from the `note` skill's vocabulary — `discuss` ·
-`research` · `idea` · `bug` · `reminder` · `pending` — and a date. Triage them exactly as above: an entry
+`research` · `idea` · `bug` · `reminder` · `pending` — and a date. One note is one `### ` heading with what stands under it. Triage them exactly as above: an entry
 whose work has landed is **done — closeable** *with a citation*, and gets removed. **Held notes are listed and
 triaged in the report but never edited here**: `/shutdown` moves them into the committed file, and only then can
 they be closed.
@@ -107,6 +107,57 @@ keep.** *"This looks specific"* is not evidence.
 
 **Never let this step touch `CLAUDE.md`'s `@import` lines.** Removing an import is not a size fix — it
 silently unloads whatever it pointed at, which on the delivered shape is the whole of `AGENTS.md`.
+
+### 5g. Importance, and the order of the list (0.336.0)
+
+**Only in a triage run** (`/housekeeping triage`, or asked for in words): an archive run, or *Archive* picked in 4e, leaves it out. After the verdicts of 5d are applied, for each tracker. It gives every open item an importance the user confirmed and puts the most important first.
+
+**The mark is one line of its own, the item's first sub-point.** It never stands in the item's own text, where the roadmap reads titles and IDs:
+
+```markdown
+- [ ] **Decide the numbering per premise.** *(T-12. New 2026-12-20.)* ...
+  - importance: high · due: 2027-01-18 · blocks: the first customer's installation
+```
+
+`due:` (a day, `YYYY-MM-DD`) and `blocks:` (what waits for it, always last) only where they are true and the item or the user says so. An item without a mark takes the
+importance that a heading above it names (`## High Priority`), so a list with such headings needs marks only for a date, a blocked piece of work, or an exception.
+
+| importance | when |
+|---|---|
+| **high** | a date within 30 days · a customer or a legal duty · data or money at risk · other work waits for it |
+| **low** | nobody is worse off if it is not done in the next three months |
+| **medium** | everything else |
+
+1. **List what needs one,** from the project root. The script needs Python 3.11 or later (the `roadmap` skill says how to find one) and writes nothing without `--write`:
+
+   ```bash
+   python .claude/scripts/docgen/generate_docs.py order --tracker <tracker>
+   ```
+
+   It names, each with its line: the open items without an importance, the high ones, those whose due date has passed or comes within 30 days, and those said to block other work. From the last
+   three, collect the marks that no longer fit: a passed date needs a new one or none, a near date may make the item high, and a mark whose blocked work is done loses `blocks:`.
+2. **Read those items,** in parts when there are many, and say how many you read. Do not judge an item by its headline.
+3. **Propose, then ask.** Show *high* item by item with the reason in a few words, then *medium* and *low* as groups with every ID and headline. Ask one question per group: take it, or name the
+   items to change. Marks to be **changed** are a group of their own, each with the old and the new one. Say in the first question that the list is reordered afterwards. **Nothing is marked or changed without the user's yes to its group;** an answer autopilot gave is none.
+4. **Before writing, look for other branches that change this list:** `git for-each-ref --format='%(refname:short)' --no-merged HEAD refs/heads refs/remotes`, then for each
+   `git diff --name-only HEAD...<branch> -- "<tracker>"`. Reordering gives such a branch a merge conflict. There are some → name them and ask: go on, or mark only and order later (write the marks by hand).
+5. **Write the marks into a file outside the project** (the scratch folder) with the edit or write tool, and run it. First without `--write`, to read what it would do; then with it:
+
+   ```json
+   [{"line": 19, "has": "T-12", "importance": "high", "due": "2027-01-18", "blocks": "the first customer's installation"}]
+   ```
+
+   ```bash
+   python .claude/scripts/docgen/generate_docs.py order --tracker <tracker> --marks <file> --write
+   ```
+
+   `line` is the number the script gave and `has` some text of that line, such as its ID. A mark replaces the item's old one whole, so give `due` and `blocks` again where they still hold.
+   The order inside each list: high, medium, no mark, low; then the earlier due date; then items that block others; then as before. **No item moves to another section.** Finished items keep their place, a numbered list keeps its order, and so does an item with
+   unindented text right after it, or an anchor or comment right above it: the script names it, since that text may belong to it.
+6. **It refused** → it changed nothing and says why. Settle that; never move the items by hand instead. **No Python 3.11** → write the marks by hand, leave the order as it is, and say so.
+
+Moving an item to another heading (from `## Low Priority` to `## High Priority`) is an edit of yours, on the user's yes to that item: the whole block, byte for byte.
+Then rebuild the pages made from the tracker (`steps-check.md`, Step 7), as after any other edit here.
 
 ## Step 6 — Archive what triage closed
 

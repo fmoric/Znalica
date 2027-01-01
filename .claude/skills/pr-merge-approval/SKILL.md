@@ -53,11 +53,12 @@ call that committed and pushed, in auto mode, so no prompt appeared either.)*
    **Each landing needs its own instruction.** See *What does NOT authorize a landing* below. **A stacked PR
    based on this branch:** retarget it to `<primary>` *before* landing — deleting its base closes it. Retargeting
    changes the forge, so the instruction to land must cover it, or you ask. *(0.150.0)* **Before landing on it, look
-   for a recorded hold:** *A recorded hold* below. *(0.283.0)*
+   for a recorded hold:** *A recorded hold* below. *(0.283.0)* **A merge pinned to a commit takes the full sha** (0.348.0): `gh pr merge <n>
+   --match-head-commit <sha>` refuses a short one (`git rev-parse <branch>` prints it).
 5. **Once it has landed — by you or by anyone — clean up:** *After the landing* below. *(0.150.0)*
 
 **With pull requests it is the same steps with a URL:** open the PR, report the URL, stop, merge only
-when told, then clean up. Do not call `gh pr merge` in the same turn as `gh pr create`. *(0.150.0: "then clean
+when told, then clean up. Do not call `gh pr merge` in the same turn as `gh pr create`, unless the user (never autopilot) answered your merge question, asked after the pull request's link, in between (0.346.0). *(0.150.0: "then clean
 up".)*
 
 ## A recorded hold *(0.283.0)*
@@ -244,8 +245,7 @@ merged branches pile up, and the next task starts from the wrong branch.
 
      `False` means gone. Then continue at step 4.
 4. **Delete the local branch — no separate approval:**
-   - **Already gone** (`git branch --list <branch>` is empty; `gh pr merge --delete-branch` deletes it) → report
-     it deleted by the landing.
+   - **Already gone** (`git branch --list <branch>` is empty) → report it as already deleted.
    - **Decide by the commits, before any delete — not by `git branch -d`.** `-d` checks only that the tip is
      reachable from the branch's upstream if it has one, otherwise from HEAD: it deletes a squash-merged branch
      while a stale `origin/<branch>` is still there (a plain pull leaves it), commits pushed after the merge
@@ -259,13 +259,22 @@ merged branches pile up, and the next task starts from the wrong branch.
      could not.
    - **Report git's `(was <sha>)`**, so the delete is undone in one step: `git branch <branch> <sha>`.
    - Only the branch that just landed is in scope; a branch someone keeps on purpose is never touched.
-5. **The remote branch** goes only through the landing itself — `gh pr merge --delete-branch`, or a forge that
-   deletes merged branches — or when the instruction to land covered it. Otherwise **list it as pending**:
-   deleting it leaves the machine (`discussion_first`). **Before it goes, or is offered:** `gh pr list --base
-   <branch>` — an open PR based on it is closed when it goes, so name it and retarget it first (the
-   instruction must cover that too). **Deleting it also closes any pull request opened from this branch that is
-   still open:** `gh pr list --head <branch> --state open` must be empty too, since step 1 confirmed one pull
-   request and a branch can carry a later one. *(0.194.3)*
+5. **The remote branch** *(0.342.1)*. It goes when the forge deletes merged branches by its own setting, or when the
+   instruction to land covered it. Otherwise **list it as pending**: deleting it leaves the machine
+   (`discussion_first`). **Before it goes, or is offered, in this order:**
+   - **Read it:** `git ls-remote --heads <remote> refs/heads/<branch>`. No line and exit code 0 → already gone, report
+     it. An error → the check did not run: delete nothing.
+   - **Compare its sha** with `headRefOid`: the same, or an ancestor of it as in step 4 (no forge: an ancestor of
+     `<remote>/<primary>` after a `git fetch <remote>`, since a local merge may not be pushed yet). Anything else → it holds
+     commits that never landed; cannot tell → say so. Either way keep it, and report both shas.
+   - **Its open pull requests:** `gh pr list --base <branch>` — an open PR based on it is closed when it goes, so name
+     it and retarget it first (the instruction must cover that too). **Deleting it also closes any pull request opened
+     from this branch that is still open:** `gh pr list --head <branch> --state open` must be empty too, since step 1
+     confirmed one pull request and a branch can carry a later one. *(0.194.3)*
+   - **Only then, and only if the instruction to land covered it:** `git push <remote> --delete <branch>`.
+
+   **Merge without `--delete-branch` (`-d`):** it deletes both branches before any of these checks, and where
+   Repo-Atlas's Claude Code hook runs, the hook stops the whole command, so nothing is merged.
 6. **Report the new state in the same message**, with step 1a's call and its outcome — *"the working copy is now on `<primary>` at `<sha>`;
    `<branch>` deleted locally (was `<sha>`)"*, the worktree removed with its run logs copied (*"3 files from
    `<worktree>/.test-runs/`"*) and its other ignored files checked (*"9 checked, none only there; `.venv/` left out as rebuildable"*), and remotely if it was — and **name** any tracker item the work

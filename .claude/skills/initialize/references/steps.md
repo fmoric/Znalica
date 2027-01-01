@@ -133,7 +133,8 @@ working-tree pointer with local modifications** (`git status --porcelain docs/se
 
 **When the newest pointer is not the working tree's, that is the headline.** Put it first in *Where we stand*,
 and treat the working-tree pointer as **superseded**: its next steps, PAUSED marks and branch list are history,
-not pending work. Build pending rows from the newer pointer. If you could not read the newer one, say that the
+not pending work. Build pending rows from the newer pointer, and look up the tracker items it names on that ref too
+(`git show <ref>:<tracker>`, 0.348.0) before you call one missing or file it again. If you could not read the newer one, say that the
 pending list is unknown, rather than falling back to the older pointer's. **A checkout that is behind** (a) is
 headline news too, even when no newer pointer exists: the pointer may still be current, but the code under it is
 not.
@@ -201,6 +202,33 @@ items from it, without a call. No such message, one without a total, or one that
 `mcp__plugin_recallwright_recallwright__due` is listed, through tool search too: it only reads. Report the total, and each of the most
 overdue items with what to check it against, under **Pending**. Do not re-check them here. Not listed, or the
 call fails → *"Recallwright: not run, `<not listed | the error>`"* in the scope line, never "nothing due".
+
+**And what it says of the to-do list** (0.340.0). Call `check_todo` once, with no arguments, where `mcp__plugin_recallwright_recallwright__check_todo` is listed,
+through tool search too: it only reads. This is also the call `tool_moments` asks for before the next work is proposed (0.353.0). (The session-start message has a part on the list, but only once a day and cut short: do not report from it.)
+- **Which lists it read** is in `lists`. `lists` empty → *not run*, with its `message`. Repeat each of its `warnings`. Leave out what comes from a file that is not
+  a tracker of this project (Step 0); its totals cannot be split by file, so with such a file in `lists` give no totals and say why. Name each tracker it did not read. The
+  setting `RECALLWRIGHT_TODO_LISTS` replaces the places it looks in: whoever sets it names every tracker there, `.md` files with `;` between them.
+- **Report in one sentence under Pending, outside the numbered rows:** open items by importance (`open_by_importance`), due soon, old, finished but still in the list, and
+  marks it cannot read, each only when not zero. An item due soon becomes a row only through the tracker-lag guard, like any other. Pairs and bundles are suggestions
+  from a comparison of words: name them, and group, close or move nothing here.
+- Its number of open items may be below Step 2's: a box under a box counts with its parent. That is no drift.
+- Not listed, or the call fails → *"To-do check: not run, `<not listed | the error>`"* in the scope line.
+
+**And whether a tool has a version nobody has read yet** (0.343.0). The `tool-updates` skill keeps `docs/tools-in-use.md`. This
+reads files only: do not read release notes or change anything here.
+
+```bash
+grep -E '^\|' docs/tools-in-use.md 2>/dev/null | cut -d'|' -f2-4 || true          # name, version read, date
+grep -E '^    "[^"]+@[^"]+": \[|"(scope|projectPath|version)":' ~/.claude/plugins/installed_plugins.json 2>/dev/null || true    # Claude Code
+grep -m1 '"version"' ~/.copilot/installed-plugins/*/*/plugin.json ~/.copilot/installed-plugins/*/*/.claude-plugin/plugin.json 2>/dev/null   # Copilot CLI
+grep -oE '"(@[a-z0-9._-]+/)?[A-Za-z0-9._-]+(\[[A-Za-z0-9,_-]+\])?(@|==)[0-9]+\.[0-9]+[0-9A-Za-z.+-]*"' .mcp.json 2>/dev/null || true    # fixed versions of the project's servers
+```
+
+- Read the list of the program you run in, and the row's version for it where a row names two. A Claude Code entry counts when its `scope` is `user` or its `projectPath` is this project.
+- **Newer than its row** → one line under **Pending**, for all of them together: *"Not read yet: Recallwright 0.24.1 →
+  0.25.0. `/tool-updates` reads what is new."* Older than its row → another PC was ahead: nothing to report. `not used` in place of the version → pass over it.
+- **In no row** (a new one, or a colleague's own plugin), **or a server with no fixed version** → only their number in the scope line.
+- **No record** → *"tools: no record yet (`/tool-updates` starts one)"* in the scope line, and no Pending line.
 
 ## Step 2 — Count. Do not estimate
 
@@ -289,6 +317,14 @@ recently. If commits have landed past its `<!-- changelog: through <sha> -->` ma
 `/changelog` brings it up to date (on a work branch, not counting that branch's own; a marker whose commit is gone is *not judged*, never 0). No changelog → the same, with
 `/changelog`.
 
+**Look whether a roadmap and a root `README.md` exist** (0.348.0): the roadmap at the path `AGENTS.md` names, else with
+`git ls-files | grep -iE '^(docs/(.*/)?)?roadmap[^/]*\.md$'`; the README with `git ls-files | grep -iE '^readme(\.[a-z]+)?$'`, then the root folder, for one not committed yet. Do not read them here. One that is not there → the scope line says *missing*, with `/roadmap` for the roadmap
+and `/shutdown full` for the README, or *not kept, by decision* where `AGENTS.md` says so.
+
+**Importance marks are such an order** (0.336.0): a sub-point `importance: high · due: … · blocks: …` under an item, or a heading such as `## High Priority`. Where Python 3.11 is there,
+`python .claude/scripts/docgen/generate_docs.py order --tracker <tracker>` names the high open items and writes nothing. Without it, `grep -niE "importance:[[:space:]]*high|^#+ .*(high[ -]*(priority|importance)|(priority|importance)[ :-]*high)" <tracker>`
+finds the marks and headings: read the item above each mark, and skip a ticked one. Such an item passes the guard below; the tracker-lag guard still applies.
+
 ### The priority-narrative guard
 
 A "priority order" or "what's next" section is usually **a narrative, not a queue** — it accretes
@@ -316,6 +352,12 @@ is not a finish — say which it is. A finishing commit newer than the line's la
 *Last updated*) means the line may be stale: say so in its row (*"tracker says open; #NNN merged on <date>:
 check"*) and never present it as ready to build. An item listing sub-findings (A1–A12) is checked one by
 one. No hit is not proof the work is open — the commit may not name the ID: say *"no commit names <ID>"*.
+
+**Look up what the item waits for, too** (0.356.0). An item you list or recommend that says it waits for an issue or a pull request with a number (`#<n>` or a link, not a
+plan's label such as *PR 4*): `gh issue view <n> --json state,stateReason,closedAt,url` answers for both, with `-R <owner/repo>` where the item means another
+repository (Azure DevOps, a pull request only: the `pr-merge-approval` skill's `references/azure-devops.md`). `MERGED`, or `CLOSED` with `COMPLETED`, is done → say so in
+its row (*"waited on #NNN, merged on <date>: check what is left"*), not that it waits. `CLOSED` with `/pull/` in the url was closed without a merge, and `NOT_PLANNED` was not
+done → say that: what the item waits for will not come. No tool, not signed in, or no such number → *"waits on #NNN, not checked"*. Only the items in your report: `/housekeeping` looks through the whole list.
 
 ## Step 5 — Git state
 
@@ -357,12 +399,12 @@ it is. **The one line allowed above it is Step 1 (0)'s NOT FETCHED line**, when 
 **1. Scope line.** What you read, what you did not, with numbers. Model:
 
 > *Resolved the tracker as `<path>` (`<how>`); read its header and priority order — **`<lines-read>` of
-> `<total>` lines**. Counted **`<n>` open items**; I did not read the bodies. The pattern self-test returned
+> `<total>` lines**. Counted **`<n>` open items**; I read the bodies of only the `<n>` I offer. The pattern self-test returned
 > 1, so the count is live. Resume pointer read from `<ref>` (newest of `<n>` refs; the working tree's copy is
 > `<older | the same>`), written at `<sha>`, which `<is | is not>` in this checkout; fetched `<just now |
 > NOT — see the first line>`, this branch `<n>` behind `<default>`. — or: `docs/sessions/RESUME.md` is absent — no prior session record. System map:
 > `docs/system-map.md`, built at `<commit>`, `<n>` source commits since (generated: `--check` says current / stale / not judged). Changelog: `CHANGELOG.md`, `<n>`
-> Unreleased entries, `<n>` commits past its marker. Recallwright: `<n>` items due. Tracker-lag guard: `<n>` of `<m>` Pending IDs looked
+> Unreleased entries, `<n>` commits past its marker. Roadmap, README: `<there | missing | not kept, by decision>`. Recallwright: `<n>` items due. To-do check: `<each list read with its open items | not run: why>`, `<trackers it did not read>`. Tools: `<n>` versions compared with `docs/tools-in-use.md`, `<n>` not read yet, `<n>` in no row or without a version. Tracker-lag guard: `<n>` of `<m>` Pending IDs looked
 > up, `<n>` marked possibly stale.*
 
 **Every `<…>` is a value you computed this run.** None of them is a constant to copy from this file. **With several trackers**, name
@@ -381,7 +423,8 @@ from part of a source carries its denominator: *"…the areas this touched; `<n>
 have not read."*
 
 **4. Hand control back.** Do not ask "what's next?" when something is pending — present the list with one
-recommended next item, asked with the question tool (`list_pending_work`, 0.285.0); the runner decides. An open "what's next?" is
+recommended next item, asked with the question tool (`list_pending_work`, 0.285.0); the runner decides. **Read each item you offer whole first**, its sub-points
+too (0.348.0): a decision such as *recorded, not fixed* often stands at the end. An open "what's next?" is
 only honest when **every** source was checked, exhausted, and genuinely empty.
 
 ### Prohibited in the report

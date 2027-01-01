@@ -13,6 +13,7 @@ import json
 import os
 import posixpath
 import re
+import subprocess
 import tomllib
 import unicodedata
 
@@ -20,6 +21,7 @@ import core
 from core import BY_SCRIPT, Problem, by_hand, guard, old_stamp, q, stale, typed
 
 NOTES = 'docs/roadmap-notes.toml'
+NO_MARK = (None, None, None)
 TRACKERS = ('TODO.md', 'docs/TODO.md', 'BACKLOG.md', 'docs/BACKLOG.md', 'ROADMAP.md')
 STATES = {
     'exploring': 'the problem is real; the shape is not known',
@@ -236,7 +238,10 @@ def previous(root, output):
             inner[:] = [d for d in inner if not d.startswith('.') and d != 'node_modules' and not os.path.exists(os.path.join(folder, d, NOTES))]
             for f in files:
                 page = os.path.relpath(os.path.join(folder, f), root).replace('\\', '/')
-                if f.endswith('.md') and (f[:-3] + '.json' in files or page.startswith('docs/')) and page != output + '.md' and re.search('^<!-- ' + re.escape(BY_SCRIPT), core.on_disk(root, page) or '', re.M):
+                if not f.endswith('.md') or page == output + '.md' or not (f[:-3] + '.json' in files or page.startswith('docs/')):
+                    continue
+                text = core.on_disk(root, page) or ''
+                if re.search('^<!-- ' + re.escape(BY_SCRIPT), text, re.M) and re.search('^# Roadmap: ', text, re.M):     # the system map has the same line
                     raise Problem('%s was generated, and %s.json is not there: if `output` was changed, move the three files to the new '
                                   'place first, because the JSON holds the ids already given' % (page, output))
         if BY_SCRIPT in (core.on_disk(root, output + '.md') or ''):
@@ -290,9 +295,17 @@ def build(root, notes, before):
     if open_state not in meanings:
         wrong.append('%s: `open_state` %r has no meaning: add it to [states]' % (NOTES, open_state))
 
-    tasks = []
+    import tracker_order      # here, because it reads a tracker with this file's read_tasks
+    tasks, marks = [], {}
     for path in notes['tracker']:
-        found, nested, odd, _ = read_tasks(core.read(root, path), path)
+        text, doubts = core.read(root, path), []
+        found, nested, odd, _ = read_tasks(text, path)
+        try:
+            for i in tracker_order.read(text.split('\n'), path, doubts)[0]:
+                marks[path, i.start] = (i.importance, i.mark and i.mark.due, i.mark and i.mark.blocks)
+        except Problem as e:
+            warnings.append('No importance mark of `%s` was read: %s.' % (path, e.lines[0].rstrip('.')))      # such as a code block that is never closed
+        warnings += ['An importance mark was not read: %s.' % d for d in doubts]
         tasks += found
         counts.append(('Tracker: ' + link(path, notes), 'items: %d; open: %d; done: %d%s' % (
             len(found), sum(not t.ticked for t in found), sum(t.ticked for t in found),
@@ -414,6 +427,7 @@ def build(root, notes, before):
         items[item_id] = {
             'id': item_id, 'title': title, 'state': state, 'rule': rule, 'row': row, 'spec': spec, 'task': task, 'numbered': item_id != task.tag if task else item_id in numbered,
             'source': (row.get('source') if rule == 'notes' or not task else None) or where or spec or 'no source',
+            'mark': marks.get((task.path, task.line), NO_MARK) if task and state not in ENDED else NO_MARK,
             'tracker': where, 'parent': row.get('parent') or (heads.get(core.plain(task.section)) if task else None),
             'started': row.get('started') or (task and task.started), 'finished': row.get('finished') or (task and task.finished)}
 
@@ -464,6 +478,10 @@ def build(root, notes, before):
     if lost:
         warnings.append('Tracker headings named in [sections] with no item under them: ' + '; '.join('"%s"' % k for k in lost) + '.')
     counted = [i for i in items.values() if not i.get('container')]
+    for i in counted:
+        due, target = i['mark'][1], i['row'].get('target')
+        if due and target and re.fullmatch(DAY, target) and target > due:
+            warnings.append('%s is due %s in the tracker and its target in the notes is later, %s.' % (i['id'], due, target))
     unknown = [i['id'] for i in counted if i['state'] == 'unknown']
     if unknown:
         warnings.append('Items that no rule gave a state (%d): %s.' % (len(unknown), ', '.join(unknown)))
@@ -530,8 +548,11 @@ def below(model, item):
 
 
 def ordered(rows):
-    """Open work first, ended work after it; each in source order."""
-    return sorted(rows, key=lambda i: i['state'] in ENDED)
+    """Open work first, by its marks in the order of tracker_order.py, ended work after it; what is equal stays in the order it came in.
+
+    The page's script does the same; there, an item under another item does not follow that item among equals."""
+    rank = {'high': 0, 'medium': 1, None: 2, 'low': 3}
+    return sorted(rows, key=lambda i: (i['state'] in ENDED, rank[i['mark'][0]], i['mark'][1] or '9999', not i['mark'][2]))
 
 
 def groups(model):
@@ -576,6 +597,13 @@ def render(root, model, stamp):
                 extra += '. Needs ' + ', '.join(row['requires'])
             if row.get('note'):
                 extra += '. ' + row['note'].strip()
+            importance, due, blocks = i['mark']
+            if importance:
+                extra += '. Importance ' + importance
+            if due:
+                extra += '. Due ' + due
+            if blocks:
+                extra += '. Blocks: ' + core.shown(core.plain(blocks)).rstrip('.')
             if row.get('target'):
                 extra += '. Target %s (%s)' % (row['target'], row['target_source'])
             source = link(i['tracker'], notes) if i['source'] == i['tracker'] else shown_source(root, i['source'], notes)
@@ -601,6 +629,7 @@ def render(root, model, stamp):
         e = {'id': i['id'], 'title': i['title'], 'state': i['state'], 'source': core.plain(i['source'])}
         for key, value in (('parent', i['parent']), ('container', i.get('container')), ('requires', i['row'].get('requires')), ('spec', i.get('spec')),
                            ('note', core.plain(i['row'].get('note') or i['row'].get('text') or '')), ('target', i['row'].get('target')),
+                           ('importance', i.get('mark', NO_MARK)[0]), ('due', i.get('mark', NO_MARK)[1]), ('blocks', core.plain(i.get('mark', NO_MARK)[2] or '')),
                            ('dates', dates(model, i) if i.get('container') else None), ('numbered', i.get('numbered')),
                            ('tracker_title', i['task'].title if i.get('task') and i['task'].title != i['title'] else None)):
             if value:
@@ -650,6 +679,84 @@ def check(root):
     if bad:
         return 1, ['stale: ' + b for b in bad] + ['to fix: python .claude/scripts/docgen/generate_docs.py roadmap']
     return 0, ['current: %s.md, .json and .html' % notes['output']] + ['warning: ' + w for w in model['warnings']]
+
+
+def commit(root):
+    """For a git hook: 0 when the commit being made leaves the roadmap current, or has nothing to do with it; 1 when it must be stopped."""
+    env = {k: v for k, v in os.environ.items() if k not in ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_PREFIX')}      # git sets them for a hook, and they would win over `cwd`
+    fold = os.path.normcase('A') == 'a'      # Windows: the notes may name TODO.md as todo.md
+
+    def ask(*args):
+        """git's answer; GIT_INDEX_FILE stays as git gave it, since `git commit <file>` and `-a` use an index of their own."""
+        try:
+            r = subprocess.run(['git', *(['--icase-pathspecs'] if fold else []), *args], cwd=root, env=env, capture_output=True)
+        except OSError as e:
+            raise Problem('git could not be started (%s)' % type(e).__name__)
+        if r.returncode:
+            raise Problem('git %s failed: %s' % (args[0], (r.stderr.decode('utf-8', 'replace').strip().split('\n') or [''])[0]))
+        return r.stdout.decode('utf-8', 'replace')
+
+    def names(*args):
+        return {x for x in ask(*args).split('\0') if x}
+
+    def same(paths):
+        return {os.path.normcase(p) for p in paths}
+
+    def in_commit(path):
+        """The text of a file as the commit will hold it, or None."""
+        try:
+            return ask('show', ':./' + path).replace('\r\n', '\n')
+        except Problem:
+            return None
+
+    def add(paths):
+        gone = (core.git(root, 'check-ignore', '--', *paths) or '').split('\n')      # `git add` refuses a file git ignores
+        kept = ['"%s"' % p if ' ' in p else p for p in paths if p not in gone]
+        return 'git add ' + ' '.join(kept) if kept else 'nothing to add, git ignores these files: correct .gitignore'
+
+    diff = ('diff', '--name-only', '--no-renames', '--relative', '-z')
+    try:
+        staged = names(*diff, '--cached')
+        folder = ask('rev-parse', '--show-prefix').strip()
+    except Problem as e:
+        return 0, ['pre-commit: NOT RUN: the roadmap check, ' + e.lines[0]]
+    on_disk = os.path.isfile(os.path.join(root, NOTES))
+    if not staged or not on_disk and in_commit(NOTES) is None:
+        return 0, []      # the last: no roadmap by this script, or this commit removes it
+    where = ['Run these in the folder %s' % folder] if folder else []
+    try:
+        notes = read_notes(root)
+        specs = [core.inside(root, i['spec'], NOTES) for i in notes['item'] if i.get('spec')]
+    except Problem as e:
+        # Which files matter is not known, so a staged file counts when a line of the notes names it as such, on disk or in the commit, or when it has a usual name.
+        text = in_commit(NOTES) or ''
+        if on_disk:
+            with open(os.path.join(root, NOTES), encoding='utf-8', errors='replace') as f:
+                text += f.read()
+        named = {os.path.normcase(a or b) for line in re.findall(r'^\s*(?:tracker|output|spec)\s*=\s*(\[[^\]]*\]?|.*)', text, re.M) for a, b in re.findall(r'"([^"\n]*)"|\'([^\'\n]*)\'', line)}
+        usual = same(TRACKERS + (NOTES, 'docs/roadmap.md', 'docs/roadmap.json', 'docs/roadmap.html'))
+        if any(p in usual or p in named or re.search(r'\.(?:md|json|html)$', p) and p.rsplit('.', 1)[0] in named for p in same(staged)):
+            raise Problem(*e.lines, 'So nothing can say whether the roadmap fits this commit.')
+        return 0, []
+    pages = [notes['output'] + end for end in ('.md', '.json', '.html')]
+    own = notes['tracker'] + [NOTES] + pages
+    if not same(staged) & same(own + specs):
+        return 0, []
+    code, said = check(root)
+    if code:
+        return code, said + ['then: ' + add(pages)] + where
+    def not_in_commit(paths):      # changed since `git add`, or never added
+        return names(*diff, '--', *paths) | names('ls-files', '--others', '--exclude-standard', '-z', '--', *paths) if paths else set()
+
+    left = not_in_commit(own)
+    for path in not_in_commit(specs):      # of a spec only its grade counts, so other work on it may wait
+        text = in_commit(path)
+        if text is None or spec_grade(text) != spec_grade(core.read(root, path)):
+            left.add(path)
+    if left:
+        return 1, ['The to-do list and its roadmap are committed together, and these are not in this commit as they are on disk: ' + ', '.join(sorted(left)),
+                   'to fix: ' + add(sorted(left))] + where
+    return 0, []
 
 
 # ---- the first notes file
@@ -827,7 +934,7 @@ def start(root, trackers, output):
     if ticked:
         said.append('ticked in the tracker, so they become done: ' + ', '.join(ticked))
     known = {'id', 'title', 'state', 'source', 'parent', 'container', 'requires', 'note', 'spec', 'theme', 'started', 'finished', 'target',
-             'target_source', 'dates', 'numbered', 'tracker_title'}
+             'target_source', 'dates', 'numbered', 'tracker_title', 'importance', 'due', 'blocks'}
     other = sorted({k for i in old for k, v in i.items() if v not in (None, '', [], False)} - known)
     if other:
         said.append('fields of the earlier roadmap.json that the notes have no place for, not carried over (put what matters in `note`): ' + ', '.join(other))

@@ -138,6 +138,12 @@ The user cannot fix the system based on regret. Root cause + fix is the only use
 The agent keeps going because the instruction was not a hard stop: under an autopilot or a skim-reading user, a
 hand-off in the middle of a reply reads as narration, and the next sentence is taken as the plan.
 
+#### A reply to a hand-off confirms that step only (0.351.0)
+
+A user had chosen to run a piece of work in a new session. The session then asked them to reload the plugins; they answered
+*"Reloaded"*, and it started that work in the old session. The user had to stop it (Knowledge-Documentation, 2026-12-29). The reply said
+that the step was done. It did not take back the earlier choice, and it asked for nothing else.
+
 #### Moved out of the rule in 0.215.1
 
 These sentences were in the always-loaded rule until 0.215.1. They moved here verbatim to keep the delivered instructions under the 100,000-character budget (`TODO.md` S2026-11-20-7); the rule keeps the trigger and the decision.

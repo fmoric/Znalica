@@ -10,7 +10,7 @@ carry the same dates.)*
 | 2027-01-03 | T12, T3 | Check the hooks in fresh sessions; decide on the knowledge server | no PR for the checks |
 | 2027-01-10 | T4 (step 10), T18, T19 | Rebase, fix the silent break suggestion, test, then the player checks; watch the developer agent's hand-back in the same run | PR #17 |
 | 2027-01-10 | T17 | The product owner's decision on the roadmap files; **PAUSED** until then | a decision |
-| 2027-01-10 | T14, T15, T16, T21, T23 | Packet findings: the first four were reported on 2026-12-29 (filed there as S2026-12-29-9); T23 is still to send | a report to ai-agent-templates |
+| 2027-01-10 | T16, T21 | Packet findings: both were reported on 2026-12-29 (filed there as S2026-12-29-9) and are still open at 0.359.0 | nothing to send; check at the next delivery |
 | 2027-01-17 | T9 | Merge the copied round code, before T10 changes the same screens | its own PR |
 | 2027-01-31 | T10 | The decisions, then the tech spec | the spec first, then its slices |
 | 2027-02-14 | T11, T6 | The parent PIN, and "05" in the answer box: both turn on leading zeros in `AnswerEntry` | one PR |
@@ -99,24 +99,6 @@ carry the same dates.)*
     above are still open, and now cover the new entry; so are, in a fresh Claude Code session, the bare `WAITING:` line,
     one subagent's `start` and `stop` lines, and the five knowledge read tools.
   - importance: medium · due: 2027-01-03
-- [ ] **Say which review a re-delivery pull request gets.** *(T14. New 2026-11-20. packet-owned.)* `self_review`
-  sends code to the code-reviewer agent, and `/deliver-packet` §4 does not say whether a re-delivery's packet text
-  counts. PR #14 (0.205.6) merged with no review; its check was the byte-for-byte reproduction of 0.199.3 and the §4
-  checks.
-  - **Fix direction:** one line in `/deliver-packet` §4 naming the review a re-delivery PR needs, or that its §4
-    checks stand in for it.
-  - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); still open in
-    0.345.0 (text search).
-  - importance: low · due: 2027-01-10
-- [ ] **Make `/assess-delivery` branch before it writes its report.** *(T15. New 2026-11-20. packet-owned.)* Its §5
-  says where to write `<slug>.md` (`docs/assessments/`, else the project root) but has no branch step, so the
-  2026-11-20 assessment wrote the report on `master`, against `branch_before_edit`; it was caught after the write and
-  moved to `docs/assess-delivery-2026-11-20` before any commit. The 2026-11-18 assessment branched by itself.
-  - **Fix direction:** one line in `/assess-delivery` §5: before writing, check the branch and create
-    `docs/assess-delivery-<date>` when it is the protected one.
-  - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); still open in
-    0.345.0 (text search).
-  - importance: low · due: 2027-01-10
 - [ ] **Run `/assess-delivery`'s Copilot tool-list check on a cheap model.** *(T16. New 2026-11-20. packet-owned.)*
   §4c signal B runs `copilot -p … --agent <name>` at each agent's pinned model, though listing tools needs no
   judgment. The 2026-11-20 assessment spent 23.85 AI credits on three runs: code-reviewer 12.56 and design-reviewer
@@ -166,12 +148,6 @@ carry the same dates.)*
     `docs/process/PR_GATES_PRECHECK.md` before you select.
   - **2026-12-29:** reported to the ai-agent-templates session (filed there as S2026-12-29-9); partly covered in
     0.345.0: the brief cites the file, but does not say to open it first.
-  - importance: low · due: 2027-01-10
-- [ ] **Check to-do lines that say a pull request is not merged against the forge.** *(T23. New 2026-12-29.
-  packet-owned.)* T7 said PR #18 was "not merged" until the 2026-12-29 triage, though it was merged on 2026-11-21; the
-  two session records in between did not correct it.
-  - **Fix direction:** in `/shutdown` Step 1c or `/initialize`, read the state of each pull request that an open item
-    names, and report the items whose text disagrees.
   - importance: low · due: 2027-01-10
 
 ## Done

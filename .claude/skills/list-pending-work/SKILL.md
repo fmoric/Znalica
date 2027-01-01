@@ -23,6 +23,11 @@ state partial coverage. Recommend a rankable next action **as a question** (`wri
 obligation 6); list the rest. This rule owns contents/sources, not rendering; where it meets
 `write_for_the_reader` obligation 5, this rule wins on content.
 
+**Tracker items with an importance** (0.336.0), a sub-point `importance: high · due: … · blocks: …` or a heading such as `## High Priority`: among items that are ready, take the higher
+importance first, then the earlier due date. A mark says what the user confirmed at a triage; a fact that came after it, such as a failure today, goes before it.
+
+**Read an item's whole entry before you offer it** (0.348.0), its sub-points too, not a line cut to fit a list: a decision such as *recorded, not fixed* often stands at the end.
+
 ## The recommendation names the next item
 
 **A yes/no about one item is not the recommendation** (0.259.0) while other items are ready: the question names the item
@@ -33,6 +38,18 @@ to start next, recommended, with the others as its options, each with its cost.
 - ✅ With the question tool, *"Which first?"*: (1) the docs refresh, *Recommended*: ready now, about 10 minutes of an
   agent's time; (2) delete the merged remote branch: one command, not undoable from here; (3) delete the old local
   branch: one command, its commits are on `main`.
+
+## With a standing word to start ready work
+
+*(Added in 0.354.0 — not part of the rule's former text.)* Where the user has told you to start ready work without asking (what counts as such a word:
+the `work-while-waiting` skill, *When the task has nothing left that is ready*), start the highest-ranked ready item that needs no decision, and say so in one
+line that names the instruction. Ask only for a real decision, or when no such item is left.
+
+- A merge, a push, or any other step that is outward or hard to undo is still asked (`discussion_first`, `pr_merge_approval`).
+- Finished work waiting to land keeps its rank: start the next item in the background, then ask about landing in the same turn. Do not
+  wait until the ready items run out.
+- A paused or declined item is not started, and a tracker listing alone is no such word.
+- Without a standing word nothing changes: the next action is a question.
 
 ## Finished work that has not landed
 
@@ -94,7 +111,8 @@ status`, test output or a tracker read to the end) needs no partial-source cavea
 ## A quick question is not a full report
 
 A mid-session status question ("anything else?", "is X fixed?") is answered from what this session has
-already read, plus at most one targeted lookup. Name those sources in the answer
+already read, plus at most one targeted lookup beyond the calls `tool_moments` asks for
+(`recall`, `check_todo`, the source check of a note that is due; 0.353.0). Name those sources in the answer
 (`report_what_you_examined`) and offer the full check instead of running it first. Reading every source to
 its end and counting the denominator apply only to a session-open or end-of-work report, or when the user
 asks for the full list. A scoped answer is never a bare "nothing pending".
@@ -105,15 +123,22 @@ asks for the full list. A scoped answer is never a bare "nothing pending".
 that found its blocker**: the tool, repository or permission that is missing, checked since the user's last
 message, and named with what showed it, not with a cause the check did not show. A blocker carried from an
 earlier list, a summary or a memory is unchecked. An end-of-work report checks it. A quick status answer (the
-section above) may instead list the item as pending with its blocker marked unverified, and so may a report
+section above) may instead list the item as *waits on X, not checked* (0.353.0), and so may a report
 whose check cannot run here, saying why. Split the work into its parts first; a part this machine can reach is
 not blocked. Where to look before you call work impossible here (installed compilers and SDKs, container tooling,
 sibling repositories): the section *An answer that says a fact is unknown* in the `answer-before-you-ask` skill.
 
+**An item that waits for an issue or a pull request** (0.356.0): `gh issue view <n> -R <owner/repo> --json state,stateReason,closedAt,url` answers for both. `MERGED`, or `CLOSED` with
+`COMPLETED`, is done; `CLOSED` with `/pull/` in the url was closed without a merge, and `NOT_PLANNED` was not done. Two items in one
+project still waited for pull requests that had been merged for more than a month.
+
+**A date for a measurement does not make a project "waiting"** (0.356.0). Name what can be built first; the measurement stays listed, with its date.
+
 **A blocker handed to the user is re-checked whenever the session's state changes**: a reload, a run ending, a
 tool installed, the user's next message. A step the user asked for that waited on their action may now be one you
 can take; then it is your work, not theirs, unless a skill's tool restriction still holds, and a status line that
-keeps saying it waits on them is a carried blocker. A step nobody asked for is still offered, not started.
+keeps saying it waits on them is a carried blocker. A step nobody asked for is still offered, not started,
+unless a standing word covers it (*With a standing word to start ready work*, above); a plugin re-delivery is always offered.
 
 - ❌ After the user ran `/reload-plugins`, every status line for 34 minutes: *"idle by choice: the plugin
   re-delivery waits on your new session"*, with nothing checked.

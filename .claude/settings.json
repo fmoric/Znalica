@@ -56,7 +56,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command 'if ($env:CLAUDE_PROJECT_DIR) { & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/waiting_check.ps1) }'; exit 0",
+            "shell": "powershell",
+            "command": "set \\' ; powershell -NoProfile -ExecutionPolicy Bypass -Command \"if (\\$env:CLAUDE_PROJECT_DIR -and -not \\$env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne \\$false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path \\$env:CLAUDE_PROJECT_DIR .claude/scripts/waiting_check.ps1) }\"; exit 0 #'; if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne $false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/waiting_check.ps1) }; exit 0",
             "timeout": 20
           }
         ]
@@ -68,7 +69,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command 'if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH) { & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/leftover_processes.ps1) -Hook }'; exit 0",
+            "shell": "powershell",
+            "command": "set \\' ; powershell -NoProfile -ExecutionPolicy Bypass -Command \"if (\\$env:CLAUDE_PROJECT_DIR -and -not \\$env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne \\$false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path \\$env:CLAUDE_PROJECT_DIR .claude/scripts/leftover_processes.ps1) -Hook }\"; exit 0 #'; if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne $false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/leftover_processes.ps1) -Hook }; exit 0",
             "timeout": 30
           }
         ]
@@ -79,7 +81,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "p=$(cat); case \"$p\" in *WAITING:*) [ -n \"$CLAUDE_PROJECT_DIR\" ] && printf %s \"$p\" | powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/scripts/waiting_check.ps1\";; esac; exit 0",
+            "shell": "powershell",
+            "command": "set \\' ; powershell -NoProfile -ExecutionPolicy Bypass -Command \"if (\\$env:CLAUDE_PROJECT_DIR -and -not \\$env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne \\$false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path \\$env:CLAUDE_PROJECT_DIR .claude/scripts/waiting_check.ps1) }\"; exit 0 #'; if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne $false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/waiting_check.ps1) }; exit 0",
             "timeout": 20
           }
         ]
@@ -90,7 +93,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "p=$(cat); case \"$p\" in *WAITING:*) [ -n \"$CLAUDE_PROJECT_DIR\" ] && printf %s \"$p\" | powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/scripts/waiting_check.ps1\";; esac; exit 0",
+            "shell": "powershell",
+            "command": "set \\' ; powershell -NoProfile -ExecutionPolicy Bypass -Command \"if (\\$env:CLAUDE_PROJECT_DIR -and -not \\$env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne \\$false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path \\$env:CLAUDE_PROJECT_DIR .claude/scripts/waiting_check.ps1) }\"; exit 0 #'; if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne $false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/waiting_check.ps1) }; exit 0",
             "timeout": 20
           }
         ]
@@ -100,7 +104,8 @@
           {
             "type": "command",
             "async": true,
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command 'if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH) { & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/activity_log.ps1) }'; exit 0",
+            "shell": "powershell",
+            "command": "set \\' ; powershell -NoProfile -ExecutionPolicy Bypass -Command \"if (\\$env:CLAUDE_PROJECT_DIR -and -not \\$env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne \\$false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path \\$env:CLAUDE_PROJECT_DIR .claude/scripts/activity_log.ps1) }\"; exit 0 #'; if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne $false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/activity_log.ps1) }; exit 0",
             "timeout": 15
           }
         ]
@@ -112,7 +117,8 @@
           {
             "type": "command",
             "async": true,
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -Command 'if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH) { & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/activity_log.ps1) }'; exit 0",
+            "shell": "powershell",
+            "command": "set \\' ; powershell -NoProfile -ExecutionPolicy Bypass -Command \"if (\\$env:CLAUDE_PROJECT_DIR -and -not \\$env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne \\$false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path \\$env:CLAUDE_PROJECT_DIR .claude/scripts/activity_log.ps1) }\"; exit 0 #'; if ($env:CLAUDE_PROJECT_DIR -and -not $env:COPILOT_HOOK_DEPTH -and (Get-Variable IsWindows -ValueOnly -ErrorAction Ignore) -ne $false) { Set-ExecutionPolicy Bypass -Scope Process -Force -ErrorAction Ignore; & (Join-Path $env:CLAUDE_PROJECT_DIR .claude/scripts/activity_log.ps1) }; exit 0",
             "timeout": 15
           }
         ]
@@ -142,6 +148,7 @@
     "hand-off-a-change": "name-only",
     "list-pending-work": "name-only",
     "work-while-waiting": "name-only",
-    "work-monitor": "name-only"
+    "work-monitor": "name-only",
+    "tool-updates": "name-only"
   }
 }

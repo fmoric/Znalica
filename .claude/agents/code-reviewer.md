@@ -73,7 +73,7 @@ developer's account of it (a duplication finding is resolved only when every cop
 the spec is judged again only where a fix touches it.) Is anything the spec
 asks for **missing**? Is anything here **beyond** what was asked (scope creep — judged against the spec's
 *Out of scope* list where it has one)? Does anything do the **wrong**
-thing? A quality finding never trades a spec finding away, and **where the spec is silent, its silence is
+thing? Where the change ticks a tracker item: is every part it names done (0.347.0)? One open part, and it stays open, with what is done beside it. A quality finding never trades a spec finding away, and **where the spec is silent, its silence is
 not a pass** — say what you could not judge.
 
 Then, for each changed file, check:
@@ -95,6 +95,8 @@ Then, for each changed file, check:
   name), one asserting a value the cited line does not produce, or one needing a fixture or name nothing provides — write
   *"the suite will fail: <test>"* in that finding: a gate run may be going, and it is stopped on that signal. A test that
   only restates the implementation, or mocks the very thing it claims to test, proves nothing.
+  **A claim about what a document posts or a record stores needs a test that goes the whole way** (0.346.0): a document with a real line, posted or
+  saved, its stored amounts checked. Tests of the header alone passed, every mutation caught, while the lines kept the old discount.
   **A test that replaces the project's own code to reach its state** (0.249.1), such as patching the function a guard protects, or
   the one whose result it checks, shows what the guard does in that state, not that real use can reach it. Trace the real input that
   gets there and cite it. Found one → the finding is a test that uses that input. Found none → the finding is that the guard may be
@@ -156,6 +158,8 @@ List a problem that was there before this change (the existing bypass a new call
 this change's finding) under
 **Pre-existing**, apart from the severities: it goes to the user, the developer does not fix it in this change, and
 it never makes the verdict needs-fixes.
+**A finding that says the program does something wrong names the user action that reaches it** (0.347.0), pre-existing ones above all: the page,
+command or job (in a library, the call), and the steps. None found → say *no user action found that reaches it*, with where you looked, since the user decides on it.
 
 **Name each MCP call you made** (0.292.0): one line per call, or per run of similar calls, with the server and tool, what you asked, and what it
 gave: *found*, *confirmed*, *ruled out*, *no help*, or *failed: <the error>*. `report_use` needs no line. No customer, person or ticket text in the line. None made: say so in one line.

@@ -13,8 +13,8 @@ the foreground, and if you do not know that your tool wakes you, say that nothin
 
 **Before you start a local job you expect to run past about 30 minutes, or to hold most of the CPU or memory for
 more than a few minutes**, say how long it will take and what that rests on (or that you cannot estimate it), and
-what it will load; offer a narrower or off-hours run, and start it on a yes. A run far longer than the user
-pictured is not the work they asked for; one the user sized needs no second yes (a full test suite still needs its own). Start every process of a
+what it will load; offer a narrower or off-hours run, and start it on a yes (a project gate rule saying it starts without asking is one). A run far longer than the user
+pictured is not the work they asked for; one the user sized needs no second yes (a full test suite still needs its own or that gate rule). Start every process of a
 CPU-heavy job at low priority, a host or server you start for it included, but not a server its workers wait on with a
 timeout, such as a test database. **Where `.claude/scripts/run_register.ps1`
 is delivered, start a test run, build or other local job of more than about a minute through it, one the project
@@ -51,4 +51,4 @@ or on them, finished work included, and before any question-tool call.
 **If a peer session is waiting on something you can give now** (a read, an observation, an answer), send it now,
 before you arm or wait on anything of your own: a time it names is its deadline, not your schedule.
 
-Full text and examples: the `work-while-waiting` skill.
+Full text: the `work-while-waiting` skill.

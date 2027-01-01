@@ -33,9 +33,12 @@ stopped or over-budget run is in `docs/process/PR_GATES_RECOVERY.md`.
   pairing from the project's layout or its selection script's by-file mode, never from memory. **Nothing else:** no
   callers, no listing tests, no search for an old value or for tests that loop over a set, no package or folder, and
   never a selection tool's wider plan — also where the project documents that tool or its plan as the pre-check: this
-  rule wins over a project's gate rule on the selection (the user, 2026-12-16). A source file with no paired test is named in the gate report as having none. **Two additions, by name:** the tests
+  rule wins over a project's gate rule on the selection (the user, 2026-12-16). A source file with no paired test is named in the gate report as having none. **Three additions, by name:** the tests
   a failed run showed failing that this change fixes (a red batch, a failed gate run) — they prove the fix; and, for a changed
-  document that counts as code (the bullet above), the tests found to read it, since it has no paired test (0.314.0).
+  document that counts as code (the bullet above), the tests found to read it, since it has no paired test (0.314.0);
+  and **one version check that the project's gate rule names** (0.349.0; the user, 2026-12-29): a test that takes under a minute and fails when a change under the folder
+  that rule names did not raise the version. In one project it failed first in the full run, which cost a fix round, a review and a second full run. A gate rule can
+  add no other test this way.
 - **What the pre-check does not run is the gate run's.** A changed contract's callers, listing tests that pin what
   the change registers, removes or renames, tests that pin a value it moves, tests that go through a whole set it
   changes, the database tests of a schema change, the readers of a changed shared file (the lock file, root build or test config, CI config): the gate
@@ -75,15 +78,16 @@ stopped or over-budget run is in `docs/process/PR_GATES_RECOVERY.md`.
   `-Heavy` for a full suite and any run that holds most cores. A project's own command never exempts the run: on
   2026-12-08 one project's documented gate script, which names no register, ran beside other sessions' heavy work on a
   loaded PC and went over its budget (0.227.1). A run started through the run register takes its budget as
-  `-BudgetMinutes`, counted from its `STARTED` line: its wait for another session's run is not part of the budget.
+  `-BudgetMinutes`, counted from its `STARTED` line: its wait for another session's run is not part of the budget. **Give
+  `-ExpectMinutes` too:** a run that expects 3 minutes or less starts beside another session's heavy run (0.338.0).
   Where the project's command keeps a budget of its own and documents time it spends beyond it (a probe, a setup
   step), `-BudgetMinutes` is that budget plus that time, so the register never stops a run within its own budget. Run
   in the foreground (a pre-check, a subagent), the tool's timeout is `-MaxWaitMinutes` plus the budget, kept within
-  the tool's maximum, and no `timeout N` wraps the call; a gate run longer than that maximum starts the register in
+  the tool's maximum, `-HardBudget` keeps the register from adding extra time (0.333.0), and no `timeout N` wraps the call; a gate run longer than that maximum starts the register in
   the background, as `work-while-waiting` says.
 - **A pre-check stopped at its budget has not passed**, and does not run what it did not reach. Re-run by name only the
   tests its log shows failing, as `docs/process/PR_GATES_RECOVERY.md` says, and report the unreached tests by name.
-- **A worker count the brief or a gate rule sets is a cap** (`-n 2`): never raise it. Add test paths or a by-name
+- **A worker count the brief or a gate rule sets is a cap** (such as `-n 2`, where the runner takes one): never raise it. Add test paths or a by-name
   filter to the command it gives, and the per-test log, durations and run register the other bullets ask for; change
   nothing else that selects or parallelises the tests, and say the count used in the report. The cap holds for every
   run, by name included.

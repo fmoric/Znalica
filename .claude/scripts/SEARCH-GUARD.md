@@ -3,7 +3,7 @@
 Before an agent (Claude Code or GitHub Copilot CLI, subagents included on Claude Code) runs a shell command, the
 search guard reads it and **refuses a file search that walks a filesystem root, the Windows registry or a whole
 drive**. The refusal tells the agent the bounded way to search instead. It also refuses `python -` and `node -` when
-nothing feeds them (below). Everything else passes untouched.
+nothing feeds them, and a pipe after the run register (both below). Everything else passes untouched.
 
 **Why.** In Git Bash, `/` is Git's install folder plus `/proc/registry` — the whole Windows registry — and not the C:
 drive, which is `/c`. So `find / -name x.dll` can never find a file on `C:\`, and Git Bash's `find` holds a handle
@@ -53,6 +53,17 @@ input for a console, failed, and wrote over 40 MB of the same error in under two
   still get through. A bare `python` is not judged.
 - **Claude Code only.** Copilot CLI can send input to a running shell later, so the guard cannot tell there.
 
+## A pipe after the run register (0.334.0)
+
+In bash, `run_register.ps1 ... -Run "<tests>" | tail` returns the exit code of `tail`. A run stopped at its budget (124), or one that
+never started (75), then looks passed. Two projects reported it in December 2026; in one a stopped run was first taken as passed.
+
+- **Refused:** a call of `run_register.ps1` with `-Run` or `-RunFile`, followed by `|` or `|&`, in Claude Code's Bash tool and Copilot CLI's `bash`.
+- **Passes:** `-List` and `-History` with a pipe, a pipe inside the quoted `-Run` text, `||`, output sent to a file, a line that names `pipefail` or
+  `PIPESTATUS`, and PowerShell, where the exit code stays the register's (measured in Claude Code on 2026-12-28).
+- **Not seen, though the code is hidden the same way:** `; echo done` after the run; the call inside `powershell -Command`, `cmd /c`, a loop, an `if`, a
+  heredoc or a script file; the script's path in a variable; Copilot CLI's `shell` tool, whose syntax the guard cannot tell.
+
 ## The leftover-process report
 
 `leftover_processes.ps1` lists processes agent tools start — `find`, `grep`, `du`, `rg`, `bash`, `sh`, `node` and the
@@ -67,7 +78,7 @@ background command whose launching shell exited looks exactly like an orphan, an
 stop another project's live test run that way (fixed in 0.153.2). An agent watcher (`watch_agent.sh`) is listed there too (0.301.0): on
 2026-12-25 the report offered to stop one still in use. It ends by itself at its budget.
 
-- **Claude Code** runs it when a session starts and shows the report when it finds something; it prints nothing
+- **Claude Code** runs it when a session starts (since 0.329.0 in PowerShell directly, with no Git Bash) and shows the report when it finds something; it prints nothing
   when it finds nothing.
 - **Copilot CLI** ignores a session-start hook's output, so ask the agent to run the `leftover-processes` skill, or
   run it yourself: `powershell -NoProfile -ExecutionPolicy RemoteSigned -File .claude/scripts/leftover_processes.ps1`.

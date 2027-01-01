@@ -9,7 +9,8 @@ The main session uses these blocks when it hands a change on: to the developer, 
 developer with the findings, and to the user when the pull request is ready. Fill every `<…>`. Delete a line that
 does not apply rather than leave it empty. The rules behind each step are in `AGENTS.md` → *Gates on each pull
 request* and *Delegating to an agent*, in `docs/process/PR_GATES_PRECHECK.md` for selecting and budgeting a run, and after a failed, stopped or slow run in `docs/process/PR_GATES_RECOVERY.md`; this skill puts them in order, and keeps some of their reasons. **A gate rule the project records for
-itself wins over these briefs** (`AGENTS.md`): fill the blocks to match it.
+itself wins over these briefs** (`AGENTS.md`): fill the blocks to match it. Where `docs/process/NOT_LIVE_GATES.md` exists (0.335.0), it
+decides how much goes into one pull request, and which tests run again after review fixes (steps 2 to 5, and §3b).
 
 ## The order
 
@@ -33,7 +34,9 @@ itself wins over these briefs** (`AGENTS.md`): fill the blocks to match it.
    commit and reports both in one turn (**final means the developer has reported the change done**, or its brief
    named the commit that ends it: a commit landing is not that signal, and on a branch cut from an unmoved default
    branch the "rebased" test already passes on the first commit). The main session sends round one of the review once
-   that report shows the pre-check passed on that commit. A pre-check failure here is handled as after a failed run
+   that report shows the pre-check passed on that commit. **A gap the developer names is settled first** (0.342.0): a case of the
+   spec with no test, or a part not built, goes back to the developer, or to the user where leaving it is a choice; one the user has already decided
+   goes into the review brief as accepted. After such a commit the developer runs the pre-check again before the review is sent, and that is no fix round. Sent on unsettled, it comes back as a finding and costs a round. A pre-check failure here is handled as after a failed run
    (`docs/process/PR_GATES_RECOVERY.md`: by name; a flaky or pre-existing failure is reported, not fixed; the same
    failure twice is a fix loop) and the pre-check re-run before the review is sent: no review has started, so it is not
    a fix round. A reviewer then reads code that already ran: on 2026-12-08 a review sent with no pre-check beside it
@@ -49,7 +52,7 @@ itself wins over these briefs** (`AGENTS.md`): fill the blocks to match it.
    Not run is not passed: once the review passes, after fix rounds or none, the main session asks the developer for
    the pre-check again (§3b), the full-suite ask follows only a pre-check that passed or the user's decision, and the
    PR-ready report says which (0.229.2; Parcel-Integration, 2026-12-08). The pre-check (`docs/process/PR_GATES_PRECHECK.md`) runs the change's own tests by
-   name — the test files it adds or edits and the paired test of each source file it adds or edits — and nothing wider. **The full suite after that commit starts only on the user's yes
+   name — the test files it adds or edits and the paired test of each source file it adds or edits — and nothing wider but that file's named additions. **The full suite after that commit starts only on the user's yes
    for that run** (`AGENTS.md`: no agent starts a full-suite run on its own decision): when the pre-check
    **and the review** have passed (review fixes would void an earlier yes), the main session asks, with the commit,
    the reason, the measured time and what the pre-check covered and left to the gate run. On a no, the PR-ready report says the full suite
@@ -58,22 +61,29 @@ itself wins over these briefs** (`AGENTS.md`): fill the blocks to match it.
    unmeasured full suite: `docs/process/PR_GATES_PRECHECK.md`. Check the run started after the last commit against
    `git log -1 --format=%cd` (the commit date; an amend or rebase keeps the author date).
 3. **Fixes are collected, then applied together.** **First the main session saves the review** (0.288.1): as soon as a round
-   returns findings, however few, it writes them word for word to a new file, because the reviewer cannot write
-   and a pause or a compaction leaves only labels. A personal value (`no_personal_data_recorded`) or a secret is replaced, and the
-   file says so. It is `review-<branch>-r<round>.md` (a `/` in the branch written `-`) in the main checkout's run log folder, not the
+   returns findings, however few, its report goes word for word into a new file, because the reviewer cannot write
+   and a pause or a compaction leaves only labels. On Claude Code a script copies it (0.342.0), so do not type it again:
+   `python -I .claude/scripts/save_report.py <the reviewer's agent id> <file>` (`python3` or `py -3` where that is the
+   name) takes the newest report the agent sent, prints which one that is and when it was sent, and stops on a file that exists. On Copilot CLI, with
+   no Python, or on a `NOT SAVED` whose reason you cannot settle, write it by hand. A personal value (`no_personal_data_recorded`) or a secret is then replaced in the
+   file, and the file says so. It is `review-<branch>-r<round>.md` (a `/` in the branch written `-`) in the main checkout's run log folder, not the
    worktree's, which is deleted with it; with no such folder, a notes file outside the repository, its path told to the
    user. It is also `self-review`'s findings list: each outcome is added to it when the developer reports.
+   **Before a finding goes to the developer, test the claim it rests on where one short command or a look at the code settles it** (0.346.0): a
+   reviewer without a shell can be wrong about what a program does. A claim that fails is *declined*, with the output.
+   **When a finding names a rule, a wording or a pattern, search for its other places first** (0.346.0), in the whole document or the changed code, and send
+   them all, with the terms searched; the same holds for a wording you correct yourself. Two reviews cost a further round because only the named places were fixed.
    The developer applies every finding from one review in one go, and
    reports each by its number with its outcome (`self-review`, *A reviewer's findings*). If
    any fix touches code (production code, a test, a fixture, config), the run still going **is stopped by whoever started it** (the developer its own, the main session a
    full suite it runs), because that run is testing code that is about to change, and the main session checks that
    run's processes are gone before calling it stopped (`docs/process/PR_GATES_RECOVERY.md`). A problem the review marks **pre-existing** is not this change's: it is named to
-   the user, not applied. When a reviewer reports that the running suite will fail (a stale
+   the user, with the action that reaches it or *none found* (0.347.0), not applied. When a reviewer reports that the running suite will fail (a stale
    expectation, a missing fixture), that counts as a fix touching code in any round: the main session sends the
    findings at once, and the run is stopped as above. If no code fix follows, the main session reads that run's
    log, follows any failure there as after a failed run (`docs/process/PR_GATES_RECOVERY.md`), and otherwise asks the developer for the pre-check and, when it passes, the user for the full run (§3b) (where one is due, `AGENTS.md`). A run predicted to fail is not left to finish. **After fixes
-   that change code, the developer compiles, proves each new or changed test, repeats the dry run of a script that needs the user at the
-PC (§1), commits, and runs nothing more:** the
+   that change code, the developer compiles with the project's analyzers, commits, proves each new or changed test, repeats the dry run of a script that needs the user at the
+PC (§1), commits again if a proof changed something, and runs nothing more:** the
    pre-check and the full run wait until the review of those fixes passes, because that review can bring another
    round, and a run before it may be testing code that changes again.
 4. **A second review covers only what the fixes changed**, and only when a fix changed code: a test can pass without
@@ -82,7 +92,8 @@ PC (§1), commits, and runs nothing more:** the
    developer for the pre-check and then, on the user's yes (step 2), runs the full suite itself or gives it to the developer** (§3b);
    none where the project's gate rule says a pull request needs no full run (step 2).
    **A review that returns no verdict has not run**, in any round: a reviewer stopped by an API error (a safeguard
-   flag, an overload) leaves no findings and no pass. Report it and ask before sending it again, as `tool_retry` says. The gates
+   flag, an overload) leaves no findings and no pass. Report it and ask before sending it again, as `tool_retry` says, or do
+   what `AGENTS.md` says for that case, where it has its own rule (0.348.0). The gates
    that wait for a passing review keep waiting.
 5. **One full run after the last code commit, behind a passing pre-check.** That run is the local gate, and it is
    never the first run of the change's tests (except those a pre-check too long for its budget left out by name: that file): the pre-check passes on that same commit before it starts (a
@@ -112,12 +123,14 @@ PC (§1), commits, and runs nothing more:** the
 6. **A wording-only commit after that run** needs `pre-commit`'s checks, not another full run. In a document that a test reads, it also needs the tests that
    read it, by name.
 7. **A change to a web UI gets its look in a browser** (`browser-walkthrough`) before the pull request, when a
-   browser tool is connected.
+   browser tool is connected. Where it needs the user (a sign-in, an approval), first say for which steps, and what it shows that the
+   tests cannot (0.347.0); on a no, §5's report says *not looked at*, with why.
 8. **A new feature brings its manuals** (0.304.0), where `docs/process/FEATURE_MANUALS.md` exists. Once the last code review has
    passed, decide with that file whether anything is due, send §4b, and check the pages it returns against the file. When they
    are committed, and when a later fix sends them back, is that file's *When and by whom*.
 9. **Push the finished branch and open the pull request when the user's request named the push or the pull request; otherwise ask first.
-   Every later push is asked about** (`pr_merge_approval`). Then tell the user. The merge waits for the user's own instruction (`pr_merge_approval`).
+   Every later push is asked about** (`pr_merge_approval`). **Watch CI only once its check is listed** (0.346.0): `gh pr checks <n> --watch` started right after a push can end at
+   once with *no checks reported*. Look again for up to about a minute; none by then → say so, never that CI passed. Then tell the user. The merge waits for the user's own instruction (`pr_merge_approval`).
 
 Optional review suggestions that would cost another full run may be left undone. When they are, the PR description
 names them and says why. In the findings list they are *declined*, with that reason.
@@ -129,6 +142,11 @@ exceptions that must hold together** (0.287.0; one, where the project has a `rea
 that the spec's tests do not pin into the *Tests* line. A design review's pass does not replace it: a test line can be
 necessary and still not sufficient. Not listed, or no such section: say so in one line of your report to the user.
 
+**Read before you write the brief** (0.346.0): line numbers and claims about what the code does come from the code as it stands on this branch, never
+copied from a spec, an analysis or an older report. The agent's `tools:` list holds every tool the task needs; one that is missing → another
+agent, or that part stays with you. Where `.claude/scripts/run_register.ps1` is delivered, its `-List` says which runs of other sessions are
+live, for the *Shared with other work* line. **Every agent you brief gets the *Scratch files* line below**, and no command of your own waits for input either.
+
 ```text
 Task on branch <branch> (<new | already pushed, PR #<n> open>; push nothing, the main session pushes).
 Problem: <what is wrong, in the user's words where they gave them>.
@@ -138,25 +156,29 @@ no user message stands behind is not listed>.
 <When the work may need stopping:> Stop: <the condition on which you stop and report, such as a target other than the
 one named here; a later message reaches you only at your next tool call>.
 Tools: <each MCP server in the developer's `tools:` list that this task needs, and what to use it for; leave the others out, unmentioned, Recallwright too: its notes go in the next line>.
+<With `serena` among them:> If `activate_project` is listed, call it with <the main checkout's path> before your first lookup.
 Notes: <the Recallwright notes that fit this task: name, what each says, whether a re-check is due; or "none fits". No Recallwright here: leave this line out>.
 Shared with other work: <"nothing: no other run or agent is active" | "nothing shared with <the run or agent>" |
 "<what you share> with <the run or agent>; take turns by <the lock or cap a gate rule of the project records>">.
-Tests: <what each new test proves, and that it fails on a broken implementation>.
+Scratch files: only in <a folder of this agent's own>; run no script you find in another. No command may wait for input (a bare `cat`, a prompt).
+Tests: <what each new test proves, and that it fails on a broken implementation>. <When the change says what a document posts or a
+record stores: one test starts from a document with a real line, posts or saves it, and checks the stored amounts, not the header alone.>
 <For a script whose real run needs the user at the PC (a sign-in, an elevation prompt, a screen to watch) or a long
 container run:> Dry run: before you report, run its whole control flow once with every external call stubbed, in the
 shell it will run in (never the real run, a container, an elevation or a sign-in), and put that output in your
 report, or say *not dry-run* and why. I read it before I ask the user to be at the PC.
-Test command: <the runner command with its worker count, such as `uv run pytest -n 2`, within any cap a gate rule
-of the project records>. Never raise its worker count; add test paths or a by-name filter, and the per-test log as usual, and say the count in your report.
+Test command: <the runner command, with a worker count only where the project's runner takes one (`uv run pytest -n 2` needs pytest-xdist),
+within any cap a gate rule of the project records>. Never raise its worker count; add test paths or a by-name filter, and the per-test log as usual, and say the count in your report.
 <Where `.claude/scripts/run_register.ps1` is delivered:> Start every run of more than about a minute, the pre-check
 included, as: `powershell -NoProfile -ExecutionPolicy Bypass -File
-.claude/scripts/run_register.ps1 -Job "<task>/<run>" [-Heavy] -BudgetMinutes <budget> -ExpectMinutes <estimate> -Run
-"<the command>"` (`-Heavy` only when it holds most cores: a one-worker run that starts no per-core work is light; `-Run` is a cmd.exe
+.claude/scripts/run_register.ps1 -Job "<task>/<run>" [-Heavy] -HardBudget -BudgetMinutes <budget> -ExpectMinutes <estimate> -Run
+"<the command>"` (`-Heavy` only when it holds most cores: a one-worker run that starts no per-core work is light; always give the estimate: at 3 minutes or less a run starts beside another session's heavy one, 0.338.0; `-Run` is a cmd.exe
 line: a command with double quotes, a redirect or PowerShell syntax goes in a `.ps1` or `.cmd` file run with
 `-RunFile <path>` in its place),
-in the foreground. A run started any other way is one no
+in the foreground, from your worktree (`cd "<worktree>"` first, in the same call: the register runs the command there and names the run after that folder, 0.349.0). A run started any other way is one no
 other session can see.
-Proof runs: select the tests by name (the runner's filter), one mutation at a time if you like. The test command
+Proof runs: select the tests by name (the runner's filter). Commit first, then one mutation at a time, each reported
+with the test that failed for it alone, and restore it with `git checkout <that commit> -- <file>`. The test command
 with no selection is a full-suite run however fast it is, and needs the user's yes for that run (`AGENTS.md`):
 never use it to prove a test.
 Review: do not request a code review; the main session sends it once your pre-check on the final rebased commit
@@ -168,7 +190,7 @@ bullet). Report 'tests not applicable' with the files you looked at. If you end 
 say so: the gate is then due. Keep every command in the foreground, and never end your turn waiting on one." It replaces
 everything from *Gate:* up to *Commit:*, and the Review line then says "once you report tests not applicable".>
 Gate: first the pre-check: by name, the test files the change adds or edits and the paired test of each source file
-it adds or edits, nothing wider (`docs/process/PR_GATES_PRECHECK.md`); name in your report each source file with no
+it adds or edits, nothing wider (`docs/process/PR_GATES_PRECHECK.md`) but the version check that the project's gate rule names for a folder you changed, if any; name in your report each source file with no
 paired test, and each kind of test it leaves to the gate run (the kinds that file lists: callers of a changed
 contract, listing tests, a schema change's database tests and more). Its budget is <minutes, as `docs/process/PR_GATES_PRECHECK.md` → *Its budget* sets it, and
 the source used>; run it through the register command above where one is delivered, that
@@ -184,7 +206,7 @@ needed. One that runs only in part: report what ran and name what did not.
 <"no full run: the user approved the pre-check as this PR's gate; CI runs the full suite" | "no full run: <the
 project's gate rule> says a pull request needs none; the full suite runs in <its batch | CI>" | "no full run from
 you: report the pre-check and end your turn. A full run needs the user's yes for that run, and I ask for it once
-your pre-check has passed">. Keep every command in the foreground, each step its own call — never chained with `&&` or `;` — and never end your turn waiting on a run: nothing wakes you.
+your pre-check has passed">. Keep every command in the foreground, each step its own call — never chained with `&&` or `;` (the register line's `cd` apart) — and never end your turn waiting on a run: nothing wakes you.
 If a run fails,
 re-run the failing tests by name until they pass (one that passes with nothing changed is not fixed, `docs/process/PR_GATES_RECOVERY.md`).
 The same failure a second time after your edits is a fix loop: follow `diagnose-bug` from step 3
@@ -192,14 +214,16 @@ The same failure a second time after your edits is a fix loop: follow `diagnose-
 with the run log's path and what you tried, and end your turn.
 Before the first review is sent, re-run the pre-check after a code change for it, then report; after that, a code
 change for it is a fix: commit, report and end your turn; it is reviewed first. Otherwise commit any change,
-then the pre-check, and report; if a test found flaky fails it too, stop and report it. If a run is stopped for any reason
+then the pre-check, and report; if a test found flaky fails it too, stop and report it. While a run of yours is going, change no source or test file. If a run is stopped for any reason
 but fixes, read its log and follow `docs/process/PR_GATES_RECOVERY.md`; never repeat it unchanged to recover names.
-Commit: <the project's commit convention>.
+Commit: as soon as a part works, by <the project's commit convention>. Attribution lines: only those your own session gives you, never mine; none given, none written.
+Before each commit run the project's pre-commit checks (<the command, or "none">) and report their result.
 Report: the commits, the numbers of each run you made (passed, skipped and why, time) with the commit each run
 covered and the log file it wrote and, for the pre-check, what it selected, how many tests it
 collected, its time against its budget, what it left to the gate run, any tests a budget stop left unreached, and the worker count
 (for a pre-check not run, each command tried and its error), the default-branch commit you rebased onto, the files changed, what you verified and what you left
-unverified.
+unverified, each case of the spec with no test and each part not built, and each choice you made that this brief left open, as
+"chosen by the developer, not asked".
 ```
 
 Do not quote the full suite's measured time in the developer's brief: a fast full suite reads as an invitation to
@@ -214,13 +238,13 @@ into its brief. A run already going cannot be changed, and an agent already runn
 message, where your tool can send one, and follows it from its next run on. Where the project records no way to take
 turns, ask the user before starting the second. **Where the run register is delivered** (`work_while_waiting`,
 0.223.0), a heavy run started through it takes turns for the machine's cores with every other run started through it,
-other sessions' included (except one short light run at a time, 0.230.0, and a run that leaves this machine mostly idle, 0.239.0), so for the cores that is a way to take turns, and the brief tells the developer to start its
+other sessions' included (except two short runs at a time, 0.338.0, and a run that leaves this machine mostly idle, 0.239.0), so for the cores that is a way to take turns, and the brief tells the developer to start its
 runs of more than about a minute through it. Runs started without it are not seen, and a shared test server, database
 or build output still needs its own way; a lock or cap the project records still decides.
 
 When the developer runs in the background, arm its watcher in the same turn. It wakes you once new commits on its branch
 have stopped and the agent has been idle for 2 minutes, after 10 minutes with no commit, no file change, no growth in its
-run log and no run of its waiting in the run register, and at its budget (an hour if it has none) whatever it is doing
+run log and no run of its waiting in the run register, after 30 minutes of changed files with no commit (0.349.0), and at its budget (an hour if it has none) whatever it is doing
 (moved from `AGENTS.md` in 0.287.1). The budget is the task's, kept across its follow-up briefs; a follow-up or a larger
 budget is told to the user with the minutes so far. If the final commit or file the task asked for is there, stop
 waiting: hand the output to its reviewer (a developer's change once its pre-check on that commit has passed or is
@@ -254,22 +278,23 @@ connected, run `find_referencing_symbols` yourself for each symbol whose signatu
 and paste the result. Without it, search the text yourself and write *"text search, a graph query not run"*; where
 `graphify` is connected, add that the reviewer queries it and whether its graph predates the change.
 
-**Make the diff file from the whole range:** `git diff <base>..<head>` written to the file, generated files included,
-and check that `git diff --name-only <base>..<head>` lists exactly *Changed files*. A diff that leaves a file out
-makes the reviewer flag what it cannot see: a regenerated system map missing from one raised a false Warning
-(BE-terna Retail, 2026-11-20).
+**Make the diff file from the whole range:** `git diff <base>..<head>` written to the file, and check that
+`git diff --name-only <base>..<head>` lists exactly *Changed files*. **A document that a script rebuilds whole (a system map, a roadmap) goes in as its `git diff --stat` line only**
+(0.346.0), marked *generated by <script>, contents left out*; never a snapshot, a golden file, a migration or a lock file, nor a file with hand-written parts. Left out without a word, a regenerated system
+map raised a false Warning (BE-terna Retail, 2026-11-20); in full, two of them made a diff of 1.4 MB, of which the reviewer read a part.
 
 ```text
 Review <commit range> on branch <branch> (PR #<n>). You have no shell: the diff is at <absolute path to the diff
 file>.
-Changed files: <list>.
+Changed files: <list; each generated document marked: do not open it, and its absence from the diff is no gap>.
 What it is for: <the problem and the fix, two or three sentences>. Already accepted by the user, do not flag: <…>.
 Look hard at: <the risky parts>.
 Pre-check: <passed on <commit>: <what it covered, N tests>, log at <path>. A "suite will fail" finding on one of these
 tests weighs that run's log, the claim's evidence, not the claim. | ran in part on <commit>: <what ran, N tests>; not run: <the rest, and
 why> | not run: <why>; what did run: <a compile, proof runs by name, or nothing>; read it for what only a run would
 show>.
-Tools: <each MCP server in the code-reviewer's `tools:` list that this task needs, and what to use it for; leave the others out, unmentioned, Recallwright too>.
+Tools: <each MCP server in the code-reviewer's `tools:` list that this task needs, and what to use it for; leave the others out, unmentioned, Recallwright too: its notes go in the next line>.
+Notes: <the Recallwright notes that bear on this change, each a claim to weigh: name, what it says, whether a re-check is due; or "none fits". No Recallwright here: leave this line out>.
 Callers of the changed symbols: <symbol: callers, from <the query, named> | text search, a graph query not run>.
 Writers of the data a new check guards: <the developer's list, a claim to weigh | no such check in this change>.
 Report findings by severity with file:line, and state what you examined.
@@ -288,14 +313,15 @@ going, stop it now <and say so; I stop the full suite I am running>: the gate ru
 reviewed. <Wording-only fixes, with a run of yours still going:>
 Commit nothing until your runs end.
 Then: <if a run failed: re-run the failing tests by name until they pass, and report any that passed with nothing
-changed (`AGENTS.md`);> <for code fixes: compile, prove each new or changed test — it passes as is and fails with
+changed (`AGENTS.md`);> <for code fixes: compile with the project's analyzers and name each new warning, commit, prove each new or changed test — it passes as is and fails with
 its fix reverted, each run selected by name, never the unselected test command; a test changed with no fix to revert (a stale expectation, a fixture, a rename) is run once, and
-you say why — <for a script that needs the user at the PC: repeat its dry run (§1) and report the output —> and commit
+you say why — <for a script that needs the user at the PC: repeat its dry run (§1) and report the output —> and commit again what a proof changed,
 as before, without rebasing. Do not run the pre-check or the full suite: these fixes
 are reviewed first, and I will ask for the runs when that review passes. | for wording-only fixes: commit, then
 pre-commit's checks.>
 Write each run's per-test results as it goes to its own new file in <run log folder, as in the task>.
-Report each finding by its number: applied (file:line as it now stands, reopened after the edit), declined (why) or
+Fix every place a finding applies to in this change's code or in the same document: search for them. Name places elsewhere, and leave them.
+Report each finding by its number: applied (each file:line as it now stands, reopened after the edit, and the terms you searched), declined (why) or
 open (why), with the counts; then the commits, each test you proved and how, and whether you stopped the
 earlier run. Then end your turn: the runs come in a later brief.
 ```
@@ -306,7 +332,8 @@ earlier run. Then end your turn: the runs come in a later brief.
 <The review of <range> passed. | Your pre-check passed on <commit>, and the user said yes to a full run on it.> Now <the
 pre-check only: report it and end your turn; a full run needs the user's yes, and I ask once your pre-check has
 passed | the full suite once: the user said yes to this run on <commit>; its budget is <as `docs/process/PR_GATES_PRECHECK.md` sets it> | the pre-check alone, the gate the user approved for this PR | the pre-check only: <the project's gate rule>
-says a pull request needs no full run; report it and end your turn | the pre-check only:
+says a pull request needs no full run; report it and end your turn | only the tests of the files the fixes changed, by name: <list>
+(`docs/process/NOT_LIVE_GATES.md`, point 4; read "the pre-check" below as these tests); report them and end your turn | the pre-check only:
 the full suite is long or not yet measured, so I run it, on the user's yes, after
 you report>, on <commit>. The pre-check stays the change's own tests by name, as
 in the task. Shared with other work: <as in the task brief, checked again now>. Run each as the task brief's Gate line says (through the register where one is delivered, its budget as `-BudgetMinutes`; otherwise under a timeout set to its budget), with per-test durations and its per-test results written as it
@@ -337,6 +364,7 @@ Not applied, do not raise again: <number: declined and why | pre-existing | open
 The developer's proof of each changed test: <how each was shown to fail without its fix, or, for one run once,
 why>.
 <If a fix changed a symbol's signature or behaviour:> Callers of the symbols a fix changed: <as in round one>.
+Notes: <as in round one, written out again. No Recallwright here: leave this line out>.
 Check each was done correctly, that each proof holds, and that nothing else changed.
 Report findings by severity with file:line, and state what you examined.
 ```
@@ -379,17 +407,21 @@ Checks:
 - Full-suite time: <measured, from this PR's full run, or the open finding's figure for a scoped gate, or "not run">: <"under
   ~20 minutes" | "over ~20 minutes: <where the time goes>, raised on <date>">.
 - pre-commit checks after the wording-only commit <commit>: <result, or "none made">.
-- Browser look: <what was walked through, or "not a web UI change" | "no browser tool connected">.
+- Browser look: <what was walked through, or "not a web UI change" | "no browser tool connected" | "not looked at: <why>">.
 - Manuals: <the paths, with "test steps not carried out yet" where that is so> | <no new feature> | <"none: you decided on <date> to go
   without them"> | <the project has no such rule: leave the line out>.
+- <Only when the plan or the spec says something comes before this merge:> Before this merge: <each such step: done, how it is known | not done>.
 - CI: <result, or why none ran — for a scoped gate, its full run must have passed (above) before this report; for a change no
   test reads: "<workflow> is still running, and this change does not need it">.
 
 Next steps:
 - <Anything the user must check by hand, if any.>
-- Merge: say "merge" when you want it landed. (Where the git guard is on, it denies agents `gh pr merge`: write
-  "Merge: yours to do, in the web UI or with `gh pr merge`" instead; on Azure DevOps, name only the web UI.)
+- <Only where the git guard denies agents the merge:> Merge: yours to do, in the web UI or with `gh pr merge` (on Azure DevOps, only the web UI).
 ```
+
+**Where you may merge, ask for the merge with the question tool, right after this report** (0.346.0; `write_for_the_reader`, obligation 6). The user's own yes to it is the instruction to
+land, also in the turn that opened the pull request (`pr_merge_approval`). Name in the question each step
+that should come before it and is not done. A *say "merge"* in plain text waited 36 minutes in BE-terna Retail (2026-12-26); asked as a question, it was answered at once.
 
 ## Why the delegation rules say what they say
 

@@ -10,7 +10,7 @@
 # Run mode (Windows only):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 `
 #     -Job "<label>" [-Heavy] [-NormalPriority "<name>,..."] [-BudgetMinutes N] [-ExpectMinutes N] [-MaxWaitMinutes 60] `
-#     [-MostlyWaits] [-Ticket <id>] -Run "<cmd.exe command line>" | -RunFile <path to a .ps1, .cmd or .bat>
+#     [-MostlyWaits] [-CalmWaitMinutes 10] [-HardBudget] [-Ticket <id>] -Run "<cmd.exe command line>" | -RunFile <path to a .ps1, .cmd or .bat>
 #   -RunFile (0.262.0, S2026-12-15-6): a command with quotes, a redirect or PowerShell syntax goes in a script file, since
 #   -Run reaches cmd.exe and loses them (2026-12-15: a PowerShell redirect, and pytest's -m "..." quotes, in two sessions
 #   within an hour). A .ps1 runs under Windows PowerShell -NoProfile -ExecutionPolicy Bypass -Command, a .cmd or .bat through
@@ -24,12 +24,18 @@
 #      drop dead entries, write this run's entry (state "waiting").
 #   2. Wait while another live entry conflicts: a "running" one, or a "waiting" one queued earlier, where this run or
 #      that one is heavy (it holds most of the cores or memory while it runs). Two light runs never wait for each
-#      other, except two short-lane runs. A short-lane run (0.230.0, S2026-12-09-14), a light run whose -BudgetMinutes
-#      is at most $ShortLaneMinutes (3) and that is not -MostlyWaits, waits only for another short-lane run and blocks only those: one at a time, beside any
+#      other, except in the short lane, which has $ShortLanePlaces (2) places (one until 0.338.0). A short-lane run (0.230.0, S2026-12-09-14), a light run whose -BudgetMinutes
+#      is at most $ShortLaneMinutes (3) and that is not -MostlyWaits, waits only while both places are taken and blocks only short runs. It starts beside any
 #      heavy run, so a 1-to-9-second job no longer waits half an hour behind other sessions' heavy runs (2026-12-09:
 #      three gave up). Its budget stop ends its own processes only; work it hands to a container or a running server
 #      goes on (see step 4), so the lane bounds how many such runs overlap a heavy one, not what each one's work takes.
-#      One RUN-REGISTER: WAITING line per poll (30 s), so a watcher reading the log sees it grow. Past
+#      (0.334.0) A light run with a longer budget and -ExpectMinutes of at most 3 takes the lane by itself, with a SHORT LANE
+#      line, when a heavy run holds it and a place is free; its budget stays. In the history of 27 and 28 December 2026, 19 of the
+#      29 light runs that waited over 30 s expected at most 3 min: 83 min of waiting, and 8 of them gave up.
+#      (0.338.0) A -Heavy run with -ExpectMinutes of at most 3 passes the same way, one heavy run in the lane at a time, after its
+#      wait for a calmer CPU (below), which it then has while another run is still going (lane_wait in its entry, not calm_wait: nothing passes the runs behind it). In the history of 27 to 29 December 2026 eight such runs waited 1.0 h for 0.1 h of work.
+#      One RUN-REGISTER: WAITING line per poll (30 s), so a watcher reading the log sees it grow. Behind
+#      another run it ends with the probable start (0.341.0, Get-ProbableStart), worked out anew at every poll; so does GAVE UP. Past
 #      -MaxWaitMinutes: a GAVE UP line, the entry is removed, exit 75, and the command never starts.
 #      That line ends with a ticket (0.239.0, S2026-12-10-7): the same run (project folder, job label and kind) started
 #      again with -Ticket <id> within $TicketMinutes (60) keeps its first queue time, so it waits ahead of runs that
@@ -37,6 +43,13 @@
 #      A -MostlyWaits run (0.239.0) neither waits for another run nor holds one, whatever its length. It is for a run
 #      during which THIS machine stays mostly idle (a remote test host, a deploy), so it needs a budget and excludes
 #      -Heavy. A container or VM on this machine that computes is not one: it holds the CPU as a local run does.
+#      (0.333.0) A -Heavy run that no other run holds back then waits for a calmer CPU: a first reading of 5 s, taken once
+#      it is free to start, then one per poll, until the PC averaged under $CalmCpu (60) %. The wait ends -CalmWaitMinutes
+#      (10; 0 = no such wait) by the clock after that first moment, or after half of -MaxWaitMinutes, and never later than -MaxWaitMinutes; then it
+#      starts anyway with a CPU STILL HIGH line. While only a high CPU holds it, its entry says calm_wait and light runs
+#      pass it and the heavy ones queued behind it (copies older than 0.333.0 still wait for it). After that it keeps its
+#      place: a light run that passed holds it like any run, until that one ends or -MaxWaitMinutes is over.
+#      2026-12-28: a suite started at about 90 % was stopped at its 8-minute budget; on a calm PC it took 56 s.
 #   3. Mark the entry "running" and run the command through cmd /c (-RunFile: see above) with this script's output. -Heavy first lowers this
 #      process to BelowNormal priority, so every process the command starts inherits it. -NormalPriority (0.226.0)
 #      names processes of the run to set back to Normal as they appear (checked five times a second, so a fraction of
@@ -59,6 +72,11 @@
 #      seconds on a loaded PC). After 30 s of passes (one WMI read can add up to 10 s) the stop gives up,
 #      stops what is left once more, and says how many processes were still in the job: they end with the job when
 #      this script exits, unless a build server was spared or the run is nested, in which case they keep running.
+#      (0.333.0) At the budget a run gets half of it again, once, where the PC averaged $BusyCpu (80) % or more since STARTED (the run's own load counts too) and
+#      the run's own processes used at least 3 s of processor time in the last minute: a BUDGET EXTENDED line, and the new
+#      end in its entry. On 2026-12-28 11 runs were stopped at their budget, 22 % of all run time. Not with -HardBudget (a
+#      caller whose own tool ends the call at a fixed time), not nested, not without the job object, which holds that figure.
+#      Work in a container or a server that already ran is not in the job, so it does not count as the run's.
 #   5. Always remove the entry, and stop the run's processes the same way if this script is interrupted while the
 #      command runs; write ENDED with the wait and the run time, and what the run left running (0.299.0; it is not
 #      stopped); exit with the command's own exit code.
@@ -93,6 +111,8 @@ param(
     [string]$RunFile = '',
     [string]$NormalPriority = '',
     [switch]$MostlyWaits,
+    [double]$CalmWaitMinutes = 10,
+    [switch]$HardBudget,
     [string]$Ticket = '',
     [switch]$List,
     [switch]$History,
@@ -198,7 +218,9 @@ function Exit-Lock($m) { if ($m) { $m.ReleaseMutex(); $m.Dispose() } }
 # exit code, outcome (ended, budget stop, gave up, interrupted, error, or lost: its script was killed, end unknown). A
 # later version adds columns at the end only. Not .json: Read-Entries, older copies included, deletes a .json it does not
 # know. A write that fails is one line in the output, never a failed run.
-$HistoryHeader = "queued`tstarted`tended`tproject`tjob`tkind`tbudget_min`texpect_min`twaited_s`tran_s`texit`toutcome"
+# (0.333.0) cpu_avg: the PC's average load in % while the run ran; extra_min: the minutes of extra time it got. Empty in
+# lines of older copies, which read the longer lines as before.
+$HistoryHeader = "queued`tstarted`tended`tproject`tjob`tkind`tbudget_min`texpect_min`twaited_s`tran_s`texit`toutcome`tcpu_avg`textra_min"
 $HistoryMonths = 3      # whole months kept beside the current one
 
 function Format-Stamp($t) { if ($t) { return ([datetime]$t).ToString('yyyy-MM-ddTHH:mm:sszzz', [System.Globalization.CultureInfo]::InvariantCulture) } else { return '' } }
@@ -270,7 +292,8 @@ function Save-History([string]$dir, $entry, [datetime]$queued, $began, [datetime
         try {
             Add-History $dir @((Format-Stamp $queued), (Format-Stamp $began), (Format-Stamp $end), $entry.repository, $entry.job, (Get-Kind $entry),
                 $(if ($entry.budget_minutes) { Format-Minutes $entry.budget_minutes }), $(if ($entry.expect_minutes) { Format-Minutes $entry.expect_minutes }),
-                [int][math]::Floor($waited.TotalSeconds), $ran, $code, $outcome) 5
+                [int][math]::Floor($waited.TotalSeconds), $ran, $code, $outcome,
+                $(if ($script:cpuDuring -ge 0) { $script:cpuDuring }), $(if ($script:extraMinutes -gt 0) { Format-Minutes $script:extraMinutes })) 5
         } finally { Exit-Lock $m }
     } catch { Say ('history not written: {0}' -f ($_.Exception.Message -replace '\s+', ' ' -replace '[A-Za-z]:\\[^'']*\\', '')) }
 }
@@ -301,7 +324,7 @@ function Show-History([string]$dir, [int]$days) {
         if ($null -eq $oldest -or $at -lt $oldest) { $oldest = $at }
         if ($at -lt $from) { continue }
         $w = 0; $r = 0; $null = [int]::TryParse($f[8], [ref]$w); $null = [int]::TryParse($f[9], [ref]$r)
-        $rows.Add([pscustomobject]@{ Project = $f[3]; Day = $at.ToString('yyyy-MM-dd', $inv); Started = [bool]$f[1]; Waited = $w; Ran = $r; Outcome = $f[11] })
+        $rows.Add([pscustomobject]@{ Project = $f[3]; Day = $at.ToString('yyyy-MM-dd', $inv); Started = [bool]$f[1]; Waited = $w; Ran = $r; Outcome = $f[11]; Extra = ($f.Count -gt 13 -and [bool]$f[13]) })
     }
     if ($bad -gt 0) { Say "$bad history line(s) could not be read and are not counted" }
     if ($null -eq $oldest -and $files.Count -gt 0) { Say 'no history line could be read'; return }
@@ -309,8 +332,8 @@ function Show-History([string]$dir, [int]$days) {
     Say ('HISTORY {0} to {1}, {2} entries; the oldest kept is of {3}. Not in it: runs outside the register, and runs of projects whose copy is older than 0.319.0' -f
         $from.ToString('yyyy-MM-dd', $inv), (Get-Date).ToString('yyyy-MM-dd', $inv), $rows.Count, $oldest.ToString('yyyy-MM-dd', $inv))
     foreach ($by in 'Project', 'Day') {
-        Say ('| {0} | Runs | Ran (h) | Waited (h) | Stopped at budget | Stopped (h) | Share of run time | Gave up | Lost | Interrupted or error |' -f $by)
-        Say '|---|---|---|---|---|---|---|---|---|---|'
+        Say ('| {0} | Runs | Ran (h) | Waited (h) | Stopped at budget | Stopped (h) | Share of run time | Gave up | Lost | Interrupted or error | Got extra time (stopped all the same) |' -f $by)
+        Say '|---|---|---|---|---|---|---|---|---|---|---|'
         $sets = @($rows | Group-Object $by | Sort-Object Name | ForEach-Object { , @($_.Name, @($_.Group)) })
         if ($by -eq 'Project' -and $sets.Count -gt 1) { $sets += , @('all', $rows.ToArray()) }
         foreach ($s in $sets) {
@@ -319,10 +342,11 @@ function Show-History([string]$dir, [int]$days) {
             $wait = 0; foreach ($x in $g) { $wait += $x.Waited }
             $lost = 0; foreach ($x in $stop) { $lost += $x.Ran }
             $share = '-'; if ($ran -gt 0) { $share = ('{0} %' -f [int][math]::Round(100 * $lost / $ran)) }
-            Say ('| {0} | {1} | {2} | {3} | {4} | {5} | {6} | {7} | {8} | {9} |' -f $s[0], @($g | Where-Object { $_.Started }).Count,
+            Say ('| {0} | {1} | {2} | {3} | {4} | {5} | {6} | {7} | {8} | {9} | {10} |' -f $s[0], @($g | Where-Object { $_.Started }).Count,
                 ($ran / 3600).ToString('0.0', $inv), ($wait / 3600).ToString('0.0', $inv), $stop.Count, ($lost / 3600).ToString('0.0', $inv), $share,
                 @($g | Where-Object { $_.Outcome -eq 'gave up' }).Count, @($g | Where-Object { $_.Outcome -eq 'lost' }).Count,
-                @($g | Where-Object { 'interrupted', 'error' -contains $_.Outcome }).Count)
+                @($g | Where-Object { 'interrupted', 'error' -contains $_.Outcome }).Count,
+                ('{0} ({1})' -f @($g | Where-Object { $_.Extra }).Count, @($stop | Where-Object { $_.Extra }).Count))
         }
     }
 }
@@ -338,17 +362,105 @@ function Format-Entry($e) {
     $more = ''
     if ($e.short_lane) { $more += ', short lane' }
     if ($e.mostly_waits) { $more += ', mostly waits' }
+    if ($e.state -eq 'waiting' -and $e.calm_wait) { $more += ', waits only for a calmer CPU' }
     if ($e.budget_end) { $more += ', stops by ' + ([datetime]$e.budget_end).ToString('HH:mm') }
     elseif ($e.budget_minutes) { $more += ', budget ' + (Format-Minutes ([double]$e.budget_minutes)) + ' min' }
     return ('{0} {1}/{2} ({3}, pid {4}, since {5}, expected end {6}{7})' -f $e.state, $e.project, $e.job, $kind, $e.pid,
         ([datetime]$since).ToString('HH:mm'), $end, $more)
 }
 
-function Format-Minutes([double]$v) { return $v.ToString([System.Globalization.CultureInfo]::InvariantCulture) }
+# (0.341.0) When a waiting run will probably start: the queue replayed from now, asking at each moment a run ends what the waiting loop in
+# Invoke-RunRegister asks: change the two together. $others: the live entries but this one; $mine: this run's. Returns @(by the estimates, by
+# the budgets), each a time or $null where a run ahead that holds this one has no known end. A run past its estimate counts to its budget.
+# Left out: a wait for a calmer CPU, extra time, runs queued after this one.
+function Get-ProbableStart($others, $mine, [datetime]$now) {
+    $never = [datetime]::MaxValue; $mq = [datetime]$mine.queued
+    $ahead = @($others | Where-Object { $_.state -eq 'waiting' -and ([datetime]$_.queued -lt $mq -or ([datetime]$_.queued -eq $mq -and [int]$_.pid -lt [int]$mine.pid)) } | Sort-Object { [datetime]$_.queued }, { [int]$_.pid })
+    if (-not $mine.heavy) {     # a heavy run that waits only for the CPU, and the heavy ones behind it, hold no light run
+        $free = @($ahead | Where-Object { $_.calm_wait } | Select-Object -First 1)
+        if ($free.Count) { $fq = [datetime]$free[0].queued; $ahead = @($ahead | Where-Object { -not ($_.heavy -and [datetime]$_.queued -ge $fq) }) }
+    }
+    foreach ($by in 'estimate', 'budget') {
+        $live = New-Object System.Collections.Generic.List[object]
+        foreach ($o in @($others | Where-Object { $_.state -eq 'running' }) + @($ahead) + @($mine)) {
+            $r = @{ heavy = [bool]$o.heavy; lane = [bool]$o.short_lane; short = ([bool]$o.short_lane -and $o.state -ne 'running'); pass = [bool]$o.may_pass; alone = [bool]$o.mostly_waits
+                runs = ($o.state -eq 'running'); mine = $false; expect = $o.expect_minutes; budget = $o.budget_minutes; past = $never; end = $never }
+            if ($r.runs) {
+                if ($o.budget_end) { $r.end = [datetime]$o.budget_end }
+                if ($o.expected_end) {
+                    $x = [datetime]$o.expected_end
+                    if ($by -eq 'estimate' -and $x -gt $now -and $x -lt $r.end) { $r.end = $x }
+                    if ($o.budget_minutes -and [double]$o.budget_minutes -gt $ShortLaneMinutes) { $r.past = $x }     # Test-PastEstimate
+                }
+            }
+            $live.Add($r)
+        }
+        $live[$live.Count - 1].mine = $true
+        $at = $now; $found = $null
+        while ($null -eq $found) {
+            for ($i = $live.Count - 1; $i -ge 0; $i--) { if ($live[$i].runs -and $live[$i].end -le $at) { $live.RemoveAt($i) } }     # the list stays in queue order
+            for ($i = 0; $i -lt $live.Count -and $null -eq $found; $i++) {
+                $w = $live[$i]
+                if ($w.runs) { continue }
+                $held = $false; $inLane = 0; $takers = 0; $heavyTakers = 0
+                for ($j = 0; $j -lt $live.Count; $j++) {
+                    $o = $live[$j]
+                    if ($j -eq $i -or (-not $o.runs -and $j -gt $i)) { continue }
+                    if (-not ($w.alone -or $o.alone -or $w.lane -or $o.lane) -and ($w.heavy -or $o.heavy)) { $held = $true }
+                    if ($o.lane -and -not ($o.runs -and $o.past -le $at)) { $inLane++ }
+                    if ($o.lane -or ($o.pass -and -not $o.runs)) { $takers++; if ($o.heavy) { $heavyTakers++ } }
+                }
+                if ($w.short) { $held = ($inLane -ge $ShortLanePlaces) }
+                if ($held -and $w.pass -and ($takers - [math]::Max(0, $heavyTakers - 1)) -lt $ShortLanePlaces -and -not ($w.heavy -and $heavyTakers -gt 0)) { $held = $false; $w.lane = $true }
+                if ($held) { continue }
+                if ($w.mine) { $found = $at; break }
+                $w.runs = $true
+                if ($w.budget) { $w.end = $at.AddMinutes([double]$w.budget) }
+                if ($w.expect) {
+                    $x = $at.AddMinutes([double]$w.expect)
+                    if ($by -eq 'estimate' -and $x -lt $w.end) { $w.end = $x }
+                    if ($w.budget -and [double]$w.budget -gt $ShortLaneMinutes) { $w.past = $x }
+                }
+            }
+            if ($null -ne $found) { break }
+            $next = $never     # the next moment anything changes: a run ends, or one in the lane passes its estimate
+            foreach ($o in $live) {
+                if (-not $o.runs) { continue }
+                if ($o.end -lt $next) { $next = $o.end }
+                if ($o.lane -and $o.past -gt $at -and $o.past -lt $next) { $next = $o.past }
+            }
+            if ($next -eq $never) { break }
+            $at = $next
+        }
+        $found
+    }
+}
+
+function Format-ProbableStart($others, $mine) {
+    try {
+        $t = @(Get-ProbableStart $others $mine (Get-Date))
+        if (-not $t[0]) { return '; probable start unknown: a run ahead has no budget, and no estimate or is past it' }
+        $text = '; probable start {0}' -f $t[0].ToString('HH:mm')
+        if ($t[1] -and $t[1].ToString('HH:mm') -ne $t[0].ToString('HH:mm')) { $text += ', or {0} if each run ahead uses its whole budget' -f $t[1].ToString('HH:mm') }
+        elseif (-not $t[1]) { $text += ', by the estimates only: a run ahead gave no budget' }
+        $mq = [datetime]$mine.queued
+        if (@($others | Where-Object { $_.state -eq 'waiting' -and ($_.lane_wait -or ($_.calm_wait -and $mine.heavy)) -and [datetime]$_.queued -le $mq }).Count) { $text += ', later if a run ahead still waits for a calmer CPU then' }
+        return $text
+    } catch { return '' }     # a line of information, never a reason to stop
+}
+
+function Test-PastEstimate($e) {
+    # A run that took the lane by its estimate (its budget is over the lane's) and is still going after that estimate.
+    return ($e.state -eq 'running' -and $e.budget_minutes -and [double]$e.budget_minutes -gt $ShortLaneMinutes -and $e.expected_end -and [datetime]$e.expected_end -lt (Get-Date))
+}
+
+function Format-Minutes([double]$v) { return [math]::Round($v, 3).ToString([System.Globalization.CultureInfo]::InvariantCulture) }
 
 # Short lane (0.230.0, S2026-12-09-14): a light run whose budget is at most this many minutes runs beside heavy runs,
-# one short-lane run at a time. The lane needs the budget, never only an estimate: only the budget is enforced.
+# $ShortLanePlaces of them at a time (0.338.0, S2026-12-28-16; one before). Since 0.334.0 a light run with a longer budget takes the lane by its
+# estimate too, when a heavy run holds it, and since 0.338.0 a heavy one, when any run holds it. An estimate is not enforced, so past it such a run no longer holds the lane against a run with a short budget.
 $ShortLaneMinutes = 3
+$ShortLanePlaces = 2
 
 # Tickets (0.239.0, S2026-12-10-7): a run that gave up lost its place, and started again it queued behind runs that came
 # after it. A ticket file is written once, before its id is printed, and used only under the lock; removing expired ones
@@ -438,6 +550,21 @@ public static class RunRegisterJob {
         if (!GlobalMemoryStatusEx(ref m)) throw new Win32Exception();
         return new double[] { m.AvailPageFile, m.TotalPageFile, m.AvailPhys };
     }
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+    // The PC's idle and total processor time since it started; kernel time includes the idle time.
+    public static long[] CpuTimes() {
+        long i, k, u;
+        if (!GetSystemTimes(out i, out k, out u)) throw new Win32Exception();
+        return new long[] { i, k + u };
+    }
+    // Processor time in seconds of every process that is or was in the job, this script's own included.
+    public static double CpuSeconds(IntPtr j) {
+        IntPtr buf = Marshal.AllocHGlobal(48);
+        try {
+            if (!QueryInformationJobObject(j, 1, buf, 48, IntPtr.Zero)) throw new Win32Exception();
+            return (Marshal.ReadInt64(buf, 0) + Marshal.ReadInt64(buf, 8)) / 1e7;
+        } finally { Marshal.FreeHGlobal(buf); }
+    }
     // A new job with this process in it; with killOnClose, Windows stops its processes when its last handle closes.
     public static IntPtr Enter(bool killOnClose) {
         IntPtr j = CreateJobObject(IntPtr.Zero, null);
@@ -511,6 +638,57 @@ function Say-Memory {
     } catch { Say ('memory not read: {0}' -f $_.Exception.Message) }
 }
 
+# (0.333.0) How busy this PC is, in %, between two readings; -1 when it cannot be read. For the tests only, and only with
+# a register folder of their own: RUN_REGISTER_TEST_CPU names a file that holds the number instead.
+$CalmCpu = 60; $BusyCpu = 80
+$script:cpuDuring = -1; $script:extraMinutes = 0.0; $script:noExtra = ''
+function Read-CpuTimes {
+    try {
+        if (-not ('RunRegisterJob' -as [type])) { Add-Type -TypeDefinition $jobSource -ErrorAction Stop }
+        return , [RunRegisterJob]::CpuTimes()
+    } catch { return $null }
+}
+function Test-MadeUpCpu { return [bool]($env:RUN_REGISTER_DIR -and $env:RUN_REGISTER_TEST_CPU) }
+function Get-CpuBetween($from, $to) {
+    if (Test-MadeUpCpu) {
+        $n = 0
+        if ([int]::TryParse("$(Get-Content -LiteralPath $env:RUN_REGISTER_TEST_CPU -Raw -ErrorAction SilentlyContinue)".Trim(), [ref]$n)) { return $n }
+        return -1
+    }
+    if ($null -eq $from -or $null -eq $to -or $to[1] -le $from[1]) { return -1 }
+    return [int][math]::Max(0, [math]::Min(100, [math]::Round(100 * (1 - ($to[0] - $from[0]) / ($to[1] - $from[1])))))
+}
+
+# Processor time of the run's own processes so far, without this script's; -1 when it cannot be read.
+function Get-RunCpuSeconds {
+    if ($script:runJob -eq [IntPtr]::Zero) { return -1.0 }
+    try { return [RunRegisterJob]::CpuSeconds($script:runJob) - [System.Diagnostics.Process]::GetCurrentProcess().TotalProcessorTime.TotalSeconds } catch { return -1.0 }
+}
+
+# At the budget: the extra minutes this run gets, or 0. $work holds @(seconds since the start, processor seconds) pairs of
+# the last minute, oldest first. 0.05 of a core is the 3 seconds in a minute, for a run shorter than a minute too.
+function Get-ExtraMinutes([double]$budget, [int]$cpu, $work) {
+    if ($HardBudget -or $env:RUN_REGISTER_PARENT -or $cpu -lt $BusyCpu -or $work.Count -lt 2) { return 0.0 }
+    $a = $work[0]; $z = $work[$work.Count - 1]
+    if ($a[1] -lt 0 -or $z[1] -lt 0 -or $z[0] -le $a[0] -or ($z[1] - $a[1]) -lt 0.05 * ($z[0] - $a[0])) {
+        # (0.338.0) Said in the BUDGET STOP line: a run that worked and was refused could not be told from an idle one.
+        $used = 'not read'; if ($a[1] -ge 0 -and $z[1] -ge 0) { $used = '{0} s' -f [math]::Round($z[1] - $a[1], 1).ToString([System.Globalization.CultureInfo]::InvariantCulture) }
+        $script:noExtra = '; no extra time: its processor time in the last {0} s was {1}' -f [int]($z[0] - $a[0]), $used
+        return 0.0
+    }
+    return $budget / 2
+}
+
+# Puts the run's new end in its entry, so that -List and a waiting run show it.
+function Set-NewEnd([datetime]$end) {
+    if (-not $script:myEntry) { return }
+    $m = Enter-Lock 5000
+    if (-not $m) { Say 'the new end is not in the register''s list: its lock stayed taken for 5 s'; return }
+    try { $script:myEntry.budget_end = $end.ToString('o'); Write-Entry $script:myEntry $script:myPath }
+    catch { Say ('the new end is not in the register''s list: {0}' -f $_.Exception.GetType().Name) }
+    finally { Exit-Lock $m }
+}
+
 # Puts this script in a job of its own; on failure says so once, and the stop falls back to the process tree.
 function Enter-Job([bool]$killOnClose) {
     try {
@@ -533,18 +711,19 @@ function Exit-Job {
 }
 
 # -NormalPriority: sets each member of the run's job whose name is in $names (lower case, no .exe) to Normal, once,
-# and says so. One Get-Process call per pass reads the members (no WMI); each is judged once, keyed by its ID and start
-# time, so an ID Windows reuses for a new member (a postgres after a short-lived ping) is judged afresh (found in
-# review). Keys of members that left the job are dropped. One whose priority cannot be set is not retried.
+# and says so. Each member is judged once, by its ID; an ID that a pass no longer finds is forgotten, so one Windows reuses
+# for a new member (a postgres after a short-lived ping) is judged afresh. Only an ID reused between two passes, 0.2 s
+# apart, would be missed. One whose priority cannot be set is not retried.
 function Set-NormalPriority([string[]]$names, [hashtable]$seen) {
     try { $ids = @([RunRegisterJob]::Members($script:runJob) | Where-Object { $_ -ne $PID }) } catch { return }
-    if ($ids.Count -eq 0) { return }
-    $live = @{}
-    foreach ($p in @(Get-Process -Id $ids -ErrorAction SilentlyContinue)) {
-        $key = '{0}:{1}' -f $p.Id, $(try { $p.StartTime.Ticks } catch { 0 })
-        $live[$key] = $true
-        if ($seen.ContainsKey($key)) { continue }
-        $seen[$key] = $true
+    # (0.331.0) Get-Process reads only the members not judged yet. Asked for all of them at every pass, it was most of what a
+    # waiting register cost: 1.3 s of CPU in 10 s beside a run of two processes, 0.1 s since.
+    $live = @{}; foreach ($id in $ids) { $live[[int]$id] = $true }
+    foreach ($k in @($seen.Keys)) { if (-not $live.ContainsKey($k)) { $seen.Remove($k) } }
+    $new = @($live.Keys | Where-Object { -not $seen.ContainsKey($_) })
+    if ($new.Count -eq 0) { return }
+    foreach ($p in @(Get-Process -Id $new -ErrorAction SilentlyContinue)) {
+        $seen[[int]$p.Id] = $true
         # (0.239.0) The name is null for a process that ended after Get-Process listed it: calling a method on it ended
         # the whole run (BE-HUB, 2026-12-14). Inside quotes a null is ''.
         if ($names -notcontains "$($p.ProcessName)".ToLowerInvariant()) { continue }
@@ -554,7 +733,14 @@ function Set-NormalPriority([string[]]$names, [hashtable]$seen) {
             Say ('NORMAL PRIORITY {0} {1}' -f $p.ProcessName, $id)
         } catch { Say ('NORMAL PRIORITY not set on {0} {1}: {2}' -f $p.ProcessName, $id, $_.Exception.Message) }
     }
-    foreach ($k in @($seen.Keys)) { if (-not $live.ContainsKey($k)) { $seen.Remove($k) } }
+}
+
+# How busy the PC was while the run ran, for its last line; '' when that was not read.
+function Format-Busy {
+    $t = ''
+    if ($script:cpuDuring -ge 0) { $t = '; the PC averaged {0} % CPU' -f $script:cpuDuring }
+    if ($script:extraMinutes -gt 0) { $t += '; {0} min of that were extra time' -f (Format-Minutes $script:extraMinutes) }
+    return $t
 }
 
 # Runs the command and waits for it within the budget. Returns its exit code, or 124 at the budget.
@@ -595,17 +781,34 @@ function Invoke-Command-Within([double]$budget, [int]$parentId) {
         }
     }
     $seen = @{}
+    $limit = $budget; $cpuFrom = Read-CpuTimes; $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $work = New-Object System.Collections.Generic.List[object]; $work.Add(@(0.0, (Get-RunCpuSeconds)))
     while (-not $script:child.WaitForExit($(if ($raise.Count -gt 0) { 200 } else { 1000 }))) {
         if ($raise.Count -gt 0) { Set-NormalPriority $raise $seen }
-        if ($budget -gt 0 -and ((Get-Date) - $started).TotalMinutes -ge $budget) {
+        $at = $clock.Elapsed.TotalSeconds
+        $due = ($budget -gt 0 -and ((Get-Date) - $started).TotalMinutes -ge $limit)
+        if ($budget -gt 0 -and ($due -or $at - $work[$work.Count - 1][0] -ge 5)) {
+            $work.Add(@($at, (Get-RunCpuSeconds)))
+            while ($work.Count -gt 2 -and $at - $work[1][0] -ge 60) { $work.RemoveAt(0) }   # the last minute, at least
+        }
+        if ($due) {
+            $script:cpuDuring = Get-CpuBetween $cpuFrom (Read-CpuTimes)
+            $extra = 0.0; if ($limit -eq $budget) { $extra = Get-ExtraMinutes $budget $script:cpuDuring $work }
+            if ($extra -gt 0) {
+                $limit += $extra; $script:extraMinutes = $extra; $newEnd = $started.AddMinutes($limit)
+                Say ('BUDGET EXTENDED {0} {1} by {2} min, once: the PC averaged {3} % CPU and the run is still working ({4} s of processor time in the last {5} s); it stops by {6}' -f
+                    (Get-Date).ToString('HH:mm:ss'), $Job, (Format-Minutes $extra), $script:cpuDuring, [int]($work[$work.Count - 1][1] - $work[0][1]), [int]($at - $work[0][0]), $newEnd.ToString('HH:mm:ss'))
+                Set-NewEnd $newEnd
+                continue
+            }
             $how = Stop-ChildTree
             $script:budgetStopped = $true
-            Say ('BUDGET STOP {0} {1} after {2} min; {3}' -f (Get-Date).ToString('HH:mm:ss'), $Job,
-                $budget.ToString([System.Globalization.CultureInfo]::InvariantCulture), $how)
+            Say ('BUDGET STOP {0} {1} after {2} min; {3}{4}' -f (Get-Date).ToString('HH:mm:ss'), $Job, (Format-Minutes $limit), $how, ((Format-Busy) + $script:noExtra))
             return 124
         }
     }
     $script:child.WaitForExit()
+    $script:cpuDuring = Get-CpuBetween $cpuFrom (Read-CpuTimes)
     return $script:child.ExitCode
 }
 
@@ -787,7 +990,7 @@ function Invoke-RunRegister {
     }
 
     if (-not $Job -or (-not $Run -and -not $RunFile)) {
-        Say 'usage: -Job "<label>" [-Heavy] [-NormalPriority "<name>,..."] [-BudgetMinutes N] [-ExpectMinutes N] [-MaxWaitMinutes 60] [-MostlyWaits] [-Ticket <id>] -Run "<command line>" | -RunFile <.ps1, .cmd or .bat> | -List | -History [-Days 7]'
+        Say 'usage: -Job "<label>" [-Heavy] [-NormalPriority "<name>,..."] [-BudgetMinutes N] [-ExpectMinutes N] [-MaxWaitMinutes 60] [-MostlyWaits] [-CalmWaitMinutes 10] [-HardBudget] [-Ticket <id>] -Run "<command line>" | -RunFile <.ps1, .cmd or .bat> | -List | -History [-Days 7]'
         return 64
     }
     $script:runFileFull = ''
@@ -817,6 +1020,7 @@ function Invoke-RunRegister {
     $budget = Get-Minutes $BudgetMinutes
     $expect = Get-Minutes $ExpectMinutes
     $short = (-not $Heavy) -and (-not $MostlyWaits) -and $budget -gt 0 -and $budget -le $ShortLaneMinutes
+    $mayPass = (-not $MostlyWaits) -and (-not $short) -and $budget -gt 0 -and $expect -gt 0 -and $expect -le $ShortLaneMinutes
     $me = [System.Diagnostics.Process]::GetCurrentProcess()
     $script:child = $null
 
@@ -828,6 +1032,8 @@ function Invoke-RunRegister {
     $b = 'none'; if ($budget -gt 0) { $b = (Format-Minutes $budget) + ' min' }
     $x = 'none'; if ($expect -gt 0) { $x = (Format-Minutes $expect) + ' min' }
     $params = '{0}, budget {1}, expect {2}, max wait {3} min' -f $kind, $b, $x, (Format-Minutes $MaxWaitMinutes)
+    if ($Heavy -and $CalmWaitMinutes -gt 0) { $params += ', CPU wait {0} min' -f (Format-Minutes $CalmWaitMinutes) }
+    if ($HardBudget) { $params += ', hard budget' }
     if ($script:runFileFull) { $params += ', run file ' + (Split-Path $script:runFileFull -Leaf) }
 
     if ($env:RUN_REGISTER_PARENT) {
@@ -867,6 +1073,9 @@ function Invoke-RunRegister {
         budget_end   = $null
         short_lane   = [bool]$short
         mostly_waits = [bool]$MostlyWaits
+        calm_wait    = $false
+        lane_wait    = $false     # (0.338.0) a short heavy run waiting for the CPU before it takes a place: it keeps none meanwhile
+        may_pass     = [bool]$mayPass     # (0.334.0) would take a free place in the short lane when another run holds it
         state       = 'waiting'
     }
     if ($budget -gt 0) { $entry.budget_minutes = $budget }
@@ -875,8 +1084,34 @@ function Invoke-RunRegister {
     try {
         $deadline = $queued.AddMinutes($MaxWaitMinutes)
         $written = $false
+        # The wait for a calmer CPU (heavy runs, 0.333.0). $calm: '' = nothing to wait for, 'read' = no reading yet, 'high'.
+        # $cpuFrom is dropped whenever another run holds this one: a reading over that time would be that run's load.
+        # $calmClock starts when nothing but the CPU holds this run and is never stopped, so light runs that pass it one
+        # after the other cannot stretch the wait.
+        $watchCpu = ($Heavy -and -not $MostlyWaits -and $CalmWaitMinutes -gt 0)
+        $calmLimit = [math]::Min($CalmWaitMinutes, $MaxWaitMinutes / 2) * 60
+        $cpuFrom = $null; if ($watchCpu) { $cpuFrom = Read-CpuTimes }
+        $cpuAge = [System.Diagnostics.Stopwatch]::StartNew(); $calmClock = New-Object System.Diagnostics.Stopwatch
+        $cpu = -1; $stillHigh = $false
+        $firstRead = [math]::Min(5, $PollSeconds)
         while ($true) {
-            $blocker = $null
+            $blocker = $null; $calm = ''; $seen = $null
+            if ($watchCpu) {
+                if ((Test-MadeUpCpu) -or ($cpuFrom -and $cpuAge.Elapsed.TotalSeconds -ge $firstRead - 0.1)) {
+                    $now = Read-CpuTimes; $cpu = Get-CpuBetween $cpuFrom $now; $cpuFrom = $now; $cpuAge.Restart()
+                    if ($cpu -lt 0) { $watchCpu = $false; Say 'CPU not read; the run does not wait for a calmer one' }
+                    elseif ($cpu -ge $CalmCpu) { $calm = 'high' }
+                } else {
+                    $calm = 'read'
+                    if (-not $cpuFrom) {
+                        $cpuFrom = Read-CpuTimes; $cpuAge.Restart()
+                        if (-not $cpuFrom) { $watchCpu = $false; $calm = ''; Say 'CPU not read; the run does not wait for a calmer one' }
+                    }
+                }
+                if ($calm -and ($calmClock.Elapsed.TotalSeconds -ge $calmLimit -or (Get-Date) -ge $deadline)) {
+                    if ($cpu -lt 0) { Say 'CPU WAIT OVER with no reading since another run held this one; it no longer waits for a calmer CPU' }
+                    $watchCpu = $false; $stillHigh = ($cpu -ge $CalmCpu); $calm = '' }
+            }
             $m = Enter-Lock
             if ($m) {
                 try {
@@ -889,14 +1124,16 @@ function Invoke-RunRegister {
                         Remove-OldTickets $dir
                         Write-Entry $entry $path; $written = $true
                     }
-                    foreach ($o in (Read-Entries $dir)) {
-                        if ($o.file -eq $path) { continue }
-                        # A short-lane run conflicts only with another short-lane run (one at a time, so short runs
-                        # cannot pile onto a heavy one); a mostly-waits run with none (0.239.0); any other pair
-                        # conflicts where either is heavy.
-                        if ($MostlyWaits -or $o.mostly_waits) { $clash = $false }
-                        elseif ($short -or $o.short_lane) { $clash = ($short -and $o.short_lane) } else { $clash = ($Heavy -or $o.heavy) }
+                    $others = @(Read-Entries $dir | Where-Object { $_.file -ne $path })
+                    # The first heavy run that waits only for the CPU: it and the heavy ones behind it hold no light run (0.333.0).
+                    $cpuHeld = $null
+                    if (-not $Heavy) { foreach ($o in $others) { if ($o.state -eq 'waiting' -and $o.calm_wait -and ($null -eq $cpuHeld -or [datetime]$o.queued -lt $cpuHeld)) { $cpuHeld = [datetime]$o.queued } } }
+                    foreach ($o in $others) {
+                        # A short-lane run conflicts with no single run: its places are counted below. A mostly-waits run
+                        # conflicts with none (0.239.0); any other pair where either is heavy.
+                        if ($MostlyWaits -or $o.mostly_waits -or $short -or $o.short_lane) { $clash = $false } else { $clash = ($Heavy -or $o.heavy) }
                         if (-not $clash) { continue }
+                        if ($null -ne $cpuHeld -and $o.heavy -and $o.state -eq 'waiting' -and [datetime]$o.queued -ge $cpuHeld) { continue }
                         if ($o.state -eq 'running') { $blocker = Format-Entry $o; break }
                         # pwsh 7's ConvertFrom-Json turns the time into a DateTime, 5.1 leaves a string: cast both.
                         $oq = [datetime]$o.queued; $mq = [datetime]$entry.queued
@@ -904,38 +1141,81 @@ function Invoke-RunRegister {
                             $blocker = Format-Entry $o; break
                         }
                     }
-                    if ($null -eq $blocker) {
+                    $mq = [datetime]$entry.queued
+                    if ($short) {
+                        # Few places, so that short runs cannot pile onto a heavy one: it waits while the runs in the lane or queued for it earlier fill them.
+                        $ahead = @($others | Where-Object { $_.short_lane -and -not (Test-PastEstimate $_) -and
+                            ($_.state -eq 'running' -or [datetime]$_.queued -lt $mq -or ([datetime]$_.queued -eq $mq -and [int]$_.pid -lt $me.Id)) } | Sort-Object { $_.state -ne 'running' })
+                        if ($ahead.Count -ge $ShortLanePlaces) { $blocker = Format-Entry $ahead[0] }
+                    }
+                    # (0.334.0) A run that expects to be short passes the run that holds it: it takes a place in the short lane that is
+                    # free and that no such run queued earlier wants. Checked at each poll, so the rest still start together after the heavy run.
+                    # (0.338.0) A heavy one too, one heavy run in the lane at a time, and only once its CPU wait is over; while that lasts it keeps no place.
+                    $held = [bool]$blocker     # by a run, not only by the CPU
+                    if ($blocker -and $mayPass) {
+                        $ahead = @($others | Where-Object { $_.short_lane -or ($_.may_pass -and $_.state -eq 'waiting' -and -not $_.calm_wait -and -not $_.lane_wait -and [datetime]$_.queued -lt $mq) })
+                        $heavyAhead = @($ahead | Where-Object { $_.heavy }).Count
+                        $taken = $ahead.Count - [math]::Max(0, $heavyAhead - 1)     # heavy ones want one place between them, so the other stays free for a light run
+                        if ($taken -lt $ShortLanePlaces -and -not ($Heavy -and $heavyAhead -gt 0)) {
+                            if (-not $calm) {
+                                Say ('SHORT LANE {0}: expected to take {1} min, so it starts beside {2}' -f (Get-Date).ToString('HH:mm:ss'), (Format-Minutes $expect), $blocker)
+                                $entry.short_lane = $true
+                            }
+                            $blocker = $null
+                        }
+                    }
+                    $only = ($null -eq $blocker -and [bool]$calm)     # nothing but the CPU holds this run
+                    $passes = ($only -and $calm -eq 'high' -and -not $held)     # light runs may pass
+                    $waitsForLane = ($only -and $held)
+                    if ($passes -ne $entry.calm_wait -or $waitsForLane -ne $entry.lane_wait) { $entry.calm_wait = $passes; $entry.lane_wait = $waitsForLane; if ($only -or $blocker) { Write-Entry $entry $path } }
+                    if ($only) { $blocker = 'a calmer CPU ({0} %, limit {1} %)' -f $cpu, $CalmCpu }
+                    elseif ($null -eq $blocker) {
                         $start = Get-Date
                         $entry.started = $start.ToString('o')
                         if ($expect -gt 0) { $entry.expected_end = $start.AddMinutes($expect).ToString('o') }
                         if ($budget -gt 0) { $entry.budget_end = $start.AddMinutes($budget).ToString('o') }
                         $entry.state = 'running'
                         Write-Entry $entry $path
-                    }
+                    } else { $seen = $others }
                 } finally { Exit-Lock $m }
             } else {
+                $only = $false
                 $blocker = "the register's lock, taken for 30 s"
             }
             if ($null -eq $blocker) { break }
+            if ($only) {
+                $calmClock.Start()
+                if ($calm -eq 'high') { Say ('WAITING {0} for {1}' -f (Get-Date).ToString('HH:mm:ss'), $blocker) }
+                $nap = $PollSeconds; if ($calm -eq 'read') { $nap = $firstRead }
+                # Not past $deadline either: a tool's timeout is set to -MaxWaitMinutes plus the budget.
+                $nap = [math]::Min($nap, ($deadline - (Get-Date)).TotalSeconds)
+                $nap = [math]::Max(0.2, [math]::Min($nap, $calmLimit - $calmClock.Elapsed.TotalSeconds))
+                Start-Sleep -Milliseconds ([int]($nap * 1000))
+                continue
+            }
+            $probable = ''; if ($null -ne $seen) { $probable = Format-ProbableStart $seen $entry }     # outside the lock
+            $cpuFrom = $null; $cpu = -1; $stillHigh = $false     # held by a run: what was read before says nothing about the CPU after it
             if ((Get-Date) -ge $deadline) {
                 # A run that never got the lock never read its own ticket, which is then still good: name that one.
                 $id = ''
                 if (-not $written -and $Ticket) { $id = $Ticket } else { $id = New-Ticket $dir $entry }
                 $keep = ''
                 if ($id) { $keep = '; to keep its place, start the same run again within {0} min with -Ticket {1}' -f $TicketMinutes, $id }
-                Say ('GAVE UP {0} after {1} min waiting for {2}; the command did not run{3}' -f (Get-Date).ToString('HH:mm'),
-                    $MaxWaitMinutes.ToString([System.Globalization.CultureInfo]::InvariantCulture), $blocker, $keep)
+                Say ('GAVE UP {0} after {1} min waiting for {2}; the command did not run{4}{3}' -f (Get-Date).ToString('HH:mm'),
+                    $MaxWaitMinutes.ToString([System.Globalization.CultureInfo]::InvariantCulture), $blocker, $keep, $probable)
                 $outcome = 'gave up'; $code = 75
                 return 75
             }
-            Say ('WAITING {0} for {1}' -f (Get-Date).ToString('HH:mm:ss'), $blocker)
+            Say ('WAITING {0} for {1}{2}' -f (Get-Date).ToString('HH:mm:ss'), $blocker, $probable)
             Start-Sleep -Milliseconds ([int]($PollSeconds * 1000))
         }
 
+        if ($stillHigh) { Say ('CPU STILL HIGH, {0} %, after {1} min of waiting for a calmer one; the run starts anyway' -f $cpu, (Format-Minutes ([math]::Round($calmClock.Elapsed.TotalMinutes, 1)))) }
         if ($Heavy) { Say-Memory }
         if ($Heavy) { try { $me.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { } }
         $began = Get-Date
         Say ('STARTED {0} {1}; waited {2}' -f $began.ToString('HH:mm:ss'), $Job, (Format-Span ($began - $queued)))
+        $script:myEntry = $entry; $script:myPath = $path
         $code = Invoke-Command-Within $budget $me.Id
         $end = Get-Date
         $outcome = 'ended'; if ($script:budgetStopped) { $outcome = 'budget stop' }
@@ -946,8 +1226,8 @@ function Invoke-RunRegister {
             $saved = $true; Save-History $dir $entry $queued $began $end $code $outcome
             $still = Get-Leftovers
         }
-        Say ('ENDED {0} {1} exit {2}; waited {3}, ran {4}{5}' -f $end.ToString('HH:mm:ss'), $Job, $code,
-            (Format-Span ($began - $queued)), (Format-Span ($end - $began)), $still)
+        Say ('ENDED {0} {1} exit {2}; waited {3}, ran {4}{5}{6}' -f $end.ToString('HH:mm:ss'), $Job, $code,
+            (Format-Span ($began - $queued)), (Format-Span ($end - $began)), (Format-Busy), $still)
         return $code
     } catch {
         if (-not $end) { $outcome = 'error'; $code = 70 }

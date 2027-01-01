@@ -100,7 +100,8 @@ Keep every gate; repeat one only for a reason. **A gate rule this project record
 this file it added, or a file such a section names — **wins over the bullets below and over the
 `hand-off-a-change` briefs**, for what it covers (when the full run is due, what a fix round re-runs); it replaces the ask below only as that bullet says. **Open it
 before a pre-check or gate run and take the budget and log command from it** (never a wider pre-check): a time in agent memory or a note is a
-pointer to check there, never the budget. Where `docs/process/INTEGRATION_BRANCH_GATES.md` exists, it is such a rule.
+pointer to check there, never the budget. Where `docs/process/INTEGRATION_BRANCH_GATES.md` exists, it is such a rule. So is `docs/process/NOT_LIVE_GATES.md`:
+where it exists, read it before you plan or split work.
 
 - **Code review: one round, then only what the fixes changed.** The developer fixes the findings. A fix
   that changes code — production code, a test, a fixture, config — is re-reviewed, as `self_review`

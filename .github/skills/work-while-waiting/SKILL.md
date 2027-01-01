@@ -26,7 +26,8 @@ description: Use when a command or agent will run for more than about a minute â
     `%TEMP%\agent_runs` hold each run's job, budget, time and outcome since 0.319.0); with neither, say the duration is unknown;
   - **what it loads**: CPU, memory, disk, and that every other session on this machine shares them;
   - **the options**: a narrower run (a sample, one slice), an off-hours run, or the full run now, asked once with
-    the question tool. Start it on a yes. A run far longer than
+    the question tool. Start it on a yes; a project gate rule that says in those words that the run starts without asking
+    is one, for a full test suite too (0.355.0). A run far longer than
     the user pictured is not the work they asked for (`discussion_first`); a job the user already sized (*"run all
     3,900 tonight"*) needs no second yes; a full test suite still needs its own, and a batch window a gate rule
     sets is that rule's standing yes, as the packet's gates are for a pre-check within its budget (0.320.0). About 30 minutes is a starting threshold, not a measured one.
@@ -90,10 +91,18 @@ description: Use when a command or agent will run for more than about a minute â
   - **`-BudgetMinutes`** for a run that has a budget, and **always with `-Heavy`** (0.230.0): a heavy run without
     one is refused, exit 64, since one held every other session's run 22 to 23 minutes on 2026-12-09. It counts from
     the `STARTED` line, never from the wait, and at the budget the script stops the command's own processes, writes
-    `BUDGET STOP` and exits 124. That is the run stopping at its budget; the wait before it is not. Leave out
-    `-ExpectMinutes` when you cannot estimate.
+    `BUDGET STOP` and exits 124. That is the run stopping at its budget; the wait before it is not. **Give `-ExpectMinutes` whenever
+    you can estimate:** a run with a budget that expects 3 minutes or less starts beside another session's heavy run, two at a time and one of them heavy at most (0.338.0).
+  - *(Added in 0.333.0.)* **On a busy PC the register does two things by itself.** A `-Heavy` run that no other run holds back, or that has a free place in the short lane,
+    waits up to 10 minutes (at most half of `-MaxWaitMinutes`) for the CPU to fall under 60 %, letting light runs pass (only short ones where it waits for the lane), and then starts anyway
+    (`CPU STILL HIGH` or `CPU WAIT OVER`): say so when you report its time or a timeout in it. At its budget, a run that still computes while
+    the PC averaged 80 % or more, its own load included, gets half the budget again, once (`BUDGET EXTENDED`), so a watcher's time limit on a registered run is the
+    wait plus 1.5 times the budget. **Pass `-HardBudget` where your shell tool ends the call itself** (a subagent, any run in the
+    foreground): extra time past that limit would lose the run without its `BUDGET STOP` line. Pass `-CalmWaitMinutes 0` for a run whose time the user has
+    set (*now*, a time, a *go*). A budget is still your honest estimate, never cut because extra time may come. On 2026-12-28 11 runs were stopped at their budget, 22 % of
+    that day's run time, and a suite stopped after 8 minutes on a PC at about 90 % took 56 s on a calm one.
   - *(Added in 0.230.0.)* **A light job of 1 to 3 minutes goes in the short lane: `-BudgetMinutes 3` or less,
-    without `-Heavy`.** It starts beside other sessions' heavy runs, and they beside it; short-lane runs go one at a
+    without `-Heavy`.** It starts beside other sessions' heavy runs, and they beside it; short-lane runs go two at a
     time. A job that holds most cores is heavy however short: never leave out `-Heavy` to get the lane. The budget
     stop ends the run's own processes, not work it hands to a container or a running server, so set the budget to
     what the job needs, never 3 by habit. On 2026-12-09 light runs of 1 to 9 seconds waited 2 to 30 minutes behind
@@ -119,17 +128,21 @@ description: Use when a command or agent will run for more than about a minute â
     Bash it is Git's, but from PowerShell (and Copilot CLI's shell) it can be WSL's launcher, which runs a different
     Linux, or fails. There, name Git Bash in full in a `.cmd` file run with `-RunFile`
     (`"C:\Program Files\Git\bin\bash.exe" scripts/<script> <its arguments>`): a `-RunFile` script is given no arguments.
+  - **Start it from the folder the run belongs to** (0.349.0): the register runs the command in the folder it was started from and names its entry after it. For a worktree,
+    `cd "<worktree>"` first, in the same call. Started from the main checkout, relative paths point there, and the worktree's watcher does not see that the run waits.
   - **Run `-List` before you size a job**: a run already going on this machine belongs in your estimate.
   - **Where you can be woken, start the script itself in the background**, its output into the run log your watcher
-    reads. Where you cannot (a subagent, an unattended run), keep it in the foreground with the tool's timeout set to
-    the wait plus the budget, and set `-MaxWaitMinutes` so that the two fit the tool's longest timeout.
+    reads. Where you cannot (a subagent, an unattended run), keep it in the foreground with `-HardBudget`, the tool's timeout set to
+    the wait plus the budget, and `-MaxWaitMinutes` set so that the two fit the tool's longest timeout.
+  - *(Added in 0.334.0.)* **In bash, put no pipe and no `; <command>` after it:** the call then returns the last command's exit code, and a run stopped at
+    its budget looked passed in one project. For less output, send it to a file and read that with a second command. The search guard, where it is delivered, refuses the pipe.
   - **Read its lines** (they start `RUN-REGISTER:`). The first, `QUEUED` (in a nested call, the `inside the registered
     run` line), repeats the parameters it was given: check them, and quote them when a run gave up or was stopped.
     **`MEMORY LOW`** (0.297.0, a heavy run) means the run started with little memory left on the PC: tell the user in one line,
     with the numbers, and that closing idle virtual machines or programs is theirs to do. If the run, or a database it
     uses, then fails or loses its connection, name low memory as a possible cause before you call it a defect.
     `WAITING` lines are progress, not a stall: do the work beside it
-    as for any running job. `GAVE UP` (exit 75, after `-MaxWaitMinutes`, 60 by default) means the command never ran: a
+    as for any running job. Behind another run they end with its `probable start` (0.341.0), an estimate that moves: use the newest line's. `GAVE UP` (exit 75, after `-MaxWaitMinutes`, 60 by default) means the command never ran: a
     wake to report, not a result, and you ask before you try again. **On a yes, start the same command again with the
     `-Ticket <id>` that line prints** (0.239.0): for 60 minutes it keeps the run's place ahead of those that arrived
     later, once, for the same folder, label and kind; without it the run goes to the back of the queue. A subagent whose run gave up hands
@@ -284,6 +297,10 @@ description: Use when a command or agent will run for more than about a minute â
   Do its local work, confirm before any outward-facing or hard-to-reverse step (`discussion_first`), and never
   touch what the job is testing. **Otherwise offer it once**, with the question tool as the bullet above says,
   and start it only on a yes.
+- **Before a hand-off to the user, start first, then hand off** (0.354.0), only with such an instruction. A hand-off ends your turn until the user answers
+  (`write_for_the_reader` obligation 5), so start the next ready item in the background before you write the request, then write it and stop; the `WAITING:` line
+  stands before the request, as always. An item that depends on that step, or would change the files, branch or server the user acts on, waits; other work
+  that edits files runs in its own worktree. After the request nothing new starts until the user's next message.
 - **Prepare what waits on the user, decide none of it** (0.214.0). An open item that is PAUSED or waits on the
   user's choice is not a reason to sit idle beside it: read it, research what its decision turns on, and draft its
   options as `write_for_the_reader` obligation 6 shapes them, recommendation and costs included, so the user can
