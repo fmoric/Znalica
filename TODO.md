@@ -98,6 +98,9 @@ carry the same dates.)*
     and adds the shell-write guard.** In-session, 12 of 12 direct calls answered as expected. The Copilot CLI checks
     above are still open, and now cover the new entry; so are, in a fresh Claude Code session, the bare `WAITING:` line,
     one subagent's `start` and `stop` lines, and the five knowledge read tools.
+  - **The 0.359.0 re-delivery (2027-01-01) changes six hook entries in `.claude/settings.json` to start PowerShell
+    directly.** In-session, direct calls passed for 7 of 7 hook groups, on sample input. The Copilot CLI and
+    fresh-session checks above are still open, and now cover the new entries.
   - importance: medium · due: 2027-01-03
 - [ ] **Run `/assess-delivery`'s Copilot tool-list check on a cheap model.** *(T16. New 2026-11-20. packet-owned.)*
   §4c signal B runs `copilot -p … --agent <name>` at each agent's pinned model, though listing tools needs no
