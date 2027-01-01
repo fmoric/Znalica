@@ -72,6 +72,33 @@ function Ev([string]$type, $data = @{}, [string]$agent = '') {
 function Turn([string]$message, [string]$agent = '') {
     return @((Ev 'assistant.turn_start' @{ turnId = '0' } $agent), (Ev 'assistant.message' @{ content = $message } $agent), (Ev 'assistant.turn_end' @{ turnId = '0' } $agent))
 }
+# 0.339.0: Claude Code transcripts for the offer and the direct-run check. Each case writes its own .jsonl; a turn is the lines
+# of one promptId. The register's file is this test's own, so the cases do not depend on whether it is delivered here.
+function TUser([string]$prompt, [string]$text = 'go') { return (@{ type = 'user'; promptId = $prompt; message = @{ role = 'user'; content = $text } } | ConvertTo-Json -Compress -Depth 6) }
+function TTool([string]$prompt, [string]$name, $in, [string]$output, [int]$wall = 700) {
+    $id = 'tu' + ($name + ($in | ConvertTo-Json -Compress) + $prompt).GetHashCode()     # the same call has the same id in each case
+    $t0 = [datetime]'2026-12-29T10:00:00Z'; $at = $t0.ToUniversalTime().ToString('o'); $done = $t0.ToUniversalTime().AddSeconds($wall).ToString('o')
+    return @((@{ type = 'assistant'; timestamp = $at; message = @{ content = @(@{ type = 'tool_use'; id = $id; name = $name; input = $in }) } } | ConvertTo-Json -Compress -Depth 6),
+        (@{ type = 'user'; promptId = $prompt; timestamp = $done; message = @{ content = @(@{ type = 'tool_result'; tool_use_id = $id; content = $output }) } } | ConvertTo-Json -Compress -Depth 6))
+}
+function TRun([string]$command, [string]$output, [string]$prompt = 'p2', [int]$wall = 700, [string]$tool = 'Bash') { return (TTool $prompt $tool @{ command = $command } $output $wall) }
+$defaultRegister = $RegisterFile
+$RegisterFile = Join-Path $cop 'run_register.ps1'; Set-Content -LiteralPath $RegisterFile -Value '#' -Encoding ASCII
+function CcPayload([string]$name, [string]$message, [string[]]$lines, [string]$event = 'Stop', [bool]$active = $false) {
+    # The files are written when the cases are built, so each case needs a name of its own; cases of one subagent share what stands before the dash.
+    $who = ($name -split '-')[0]; $f = Join-Path $cop "$name.jsonl"
+    $p = @{ hook_event_name = $event; stop_hook_active = $active; last_assistant_message = $message; transcript_path = $f }
+    if ($event -ne 'Stop') {
+        $p.agent_id = "t$run$who"; $sub = Join-Path $cop "$name\subagents"; New-Item -ItemType Directory -Force -Path $sub | Out-Null
+        $f = Join-Path $sub "agent-t$run$who.jsonl"
+        if ($event -eq 'SubagentStop') { $p.agent_transcript_path = $f } else { $p.Remove('last_assistant_message'); $p.tool_name = 'SubagentHandback'; $p.tool_input = @{ message = $message } }
+    }
+    if ($lines) { [System.IO.File]::WriteAllLines($f, $lines) }
+    return ($p | ConvertTo-Json -Compress -Depth 5)
+}
+$offer = "Done: 12 passed.`n`n**Shall I merge pull request #12 into main?**"
+$long = '===== 40 passed, 2 warnings in 75.31s (0:01:15) ====='
+$pu = TUser 'p2'
 function CopPayload([string]$name, [string[]]$events, [bool]$active = $false, $extra = @{}) {
     $file = Join-Path $cop "$name.jsonl"
     [System.IO.File]::WriteAllText($file, (($events -join "`n") + "`n"))
@@ -84,6 +111,7 @@ function CopSub([string]$response, [bool]$active = $false) {
 }
 $filler = Ev 'tool.execution_complete' @{ result = ('x' * 1200000) }
 
+$filler4 = @((TUser 'p2' ('x' * 1100000)) -replace '"promptId":"p2",?', '') * 4
 $cases = @(
     @{ Name = 'bare WAITING line blocks';            Block = $true;  In = (Payload "Report.`n`nWAITING: the batch, started 14:06, wakes me by 15:00") },
     @{ Name = 'bold bare WAITING line blocks';       Block = $true;  In = (Payload "Report.`n**WAITING:** the batch, started 14:06") },
@@ -181,6 +209,65 @@ $cases = @(
     @{ Name = 'copilot subagent bare line blocks';   Block = $true;  Match = 'You are a subagent'; In = (CopSub 'WAITING: the run; beside it: the report') },
     @{ Name = 'copilot subagent second try passes';  Block = $false; In = (CopSub 'WAITING: the run' $true) },
     @{ Name = 'copilot subagent report passes';      Block = $false; In = (CopSub 'Done: 12 passed.') },
+    @{ Name = 'offer in text blocks';                Block = $true;  Match = 'AskUserQuestion'; In = (CcPayload 'q1' $offer @($pu)) },
+    @{ Name = 'offer after the question tool passes'; Block = $false; In = (CcPayload 'q2' $offer (@($pu) + (TTool 'p2' 'AskUserQuestion' @{ questions = @() } 'answered'))) },
+    @{ Name = 'question tool in an earlier turn does not count'; Block = $true; In = (CcPayload 'q3' $offer (@(TUser 'p1') + (TTool 'p1' 'AskUserQuestion' @{ questions = @() } 'answered') + @($pu))) },
+    @{ Name = 'offer second try passes';             Block = $false; In = (CcPayload 'q4' $offer @($pu) 'Stop' $true) },
+    @{ Name = 'offer with no transcript passes';     Block = $false; In = (CcPayload 'q5' $offer @()) },
+    @{ Name = 'a question that offers nothing passes'; Block = $false; In = (CcPayload 'q6' "Go ahead. What's the first one?" @($pu)) },
+    @{ Name = 'an offer that is not the end passes'; Block = $false; In = (CcPayload 'q7' "Shall I merge it?`n`nI merged it, as you said." @($pu)) },
+    @{ Name = 'a quoted or fenced offer passes';     Block = $false; In = (CcPayload 'q8' "Its text:`n> Shall I merge it?`n``````n Do you want me to go?`n``````" @($pu)) },
+    @{ Name = 'a subagent offer passes';             Block = $false; In = (CcPayload 'q9' $offer @($pu) 'SubagentStop') },
+    @{ Name = 'direct run over a minute blocks';     Block = $true;  Match = '75 s in all by its own output: cd x'; In = (CcPayload 'r1' 'Done.' (@($pu) + (TRun 'cd x && uv run --directory p pytest tests/a.py -q' $long))) },
+    @{ Name = 'direct dotnet run blocks';            Block = $true;  Match = '65 s'; In = (CcPayload 'r2' 'Done.' (@($pu) + (TRun 'dotnet test A.csproj' 'Passed!  - Failed: 0, Passed: 9, Duration: 1 m 5 s - A.dll'))) },
+    @{ Name = 'direct run and offer give both';      Block = $true;  Match = 'AskUserQuestion.*outside the run register'; In = (CcPayload 'r3' $offer (@($pu) + (TRun 'pytest tests/a.py' $long))) },
+    @{ Name = 'short direct run passes';             Block = $false; In = (CcPayload 'r4' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' '3 passed in 12.10s'))) },
+    @{ Name = 'registered run passes';               Block = $false; In = (CcPayload 'r5' 'Done.' (@($pu) + (TRun 'powershell -File .claude/scripts/run_register.ps1 -Job a -Run "pytest tests/a.py"; pytest --version' $long))) },
+    @{ Name = 'reading a log passes';                Block = $false; In = (CcPayload 'r6' 'Done.' (@($pu) + (TRun 'grep -E "passed|pytest " run.log; tail -3 pytest.log' $long))) },
+    @{ Name = 'a commit message that names pytest passes'; Block = $false; In = (CcPayload 'r7' 'Done.' (@($pu) + (TRun "git commit -F - <<'EOF'`npytest took long`nEOF`ncat run.log" $long))) },
+    @{ Name = 'direct run in an earlier turn passes'; Block = $false; In = (CcPayload 'r8' 'Done.' (@(TUser 'p1') + (TRun 'pytest tests/a.py' $long 'p1') + @($pu))) },
+    @{ Name = 'direct run second try passes';        Block = $false; In = (CcPayload 'r9' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long)) 'Stop' $true) },
+    @{ Name = 'direct run with no register passes';  Block = $false; NoRegister = $true; In = (CcPayload 'ra' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long))) },
+    @{ Name = 'subagent direct run blocks';          Block = $true;  Match = 'Hand in your report again'; In = (CcPayload 'rb' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long)) 'SubagentStop') },
+    @{ Name = 'handback direct run denies';          Block = $true;  Deny = $true; Match = 'Hand in your report again'; In = (CcPayload 'rc-1' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long)) 'PreToolUse') },
+    @{ Name = 'its second handback passes';          Block = $false; In = (CcPayload 'rc-2' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long)) 'PreToolUse') },
+    @{ Name = 'the stop after it passes';            Block = $false; In = (CcPayload 'rc-3' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long)) 'SubagentStop') },
+    @{ Name = 'a resumed run with no new test passes'; Block = $false; In = (CcPayload 'rc-4' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long) + @(TUser 'p3')) 'PreToolUse') },
+    @{ Name = 'a resumed run with a new test denies'; Block = $true; Deny = $true; In = (CcPayload 'rc-5' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long) + @(TUser 'p3') + (TRun 'pytest tests/b.py' $long 'p3')) 'PreToolUse') },
+    @{ Name = 'the prompt id changes while a subagent runs'; Block = $true; Deny = $true; In = (CcPayload 'ru' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long) + (TTool 'p3' 'Read' @{ file_path = 'a' } 'x')) 'PreToolUse') },
+    @{ Name = 'a newer, shorter run is named';       Block = $true;  Match = 'took 75 s'; In = (CcPayload 'rv' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' '3 passed in 99.00s') + (TRun 'pytest tests/b.py' $long)) 'SubagentStop') },
+    @{ Name = 'an offer after a when clause blocks'; Block = $true;  In = (CcPayload 'qg' 'When CI is green should I merge it?' @($pu)) },
+    @{ Name = 'an offer after how in the sentence blocks'; Block = $true; In = (CcPayload 'qh' 'The PR that fixes how X parses is green - shall I merge it?' @($pu)) },
+    @{ Name = 'what do you want me to is no offer';  Block = $false; In = (CcPayload 'qi' 'What do you want me to do?' @($pu)) },
+    @{ Name = 'a very long last line is quick';      Block = $false; Quick = 3000; In = (CcPayload 'qj' ('path/a b ' * 6000) @($pu)) },
+    @{ Name = 'a stop blocks first';                 Block = $true;  In = (CcPayload 'rd-1' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long)) 'SubagentStop') },
+    @{ Name = 'the handback after it passes';        Block = $false; In = (CcPayload 'rd-2' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long)) 'PreToolUse') },
+    @{ Name = 'an offer whose turn start is not read passes'; Block = $false; In = (CcPayload 'qa' $offer (@($pu) + (TTool 'p2' 'AskUserQuestion' @{ questions = @() } 'answered') + @($filler4) + @($pu))) },
+    @{ Name = 'an earlier turn past 4 MB does not matter'; Block = $true; In = (CcPayload 'qb' $offer (@(TUser 'p1') + @($filler4) + @(TUser 'p1') + @($pu))) },
+    @{ Name = 'what should I is no offer';           Block = $false; In = (CcPayload 'qc' 'Done. What should I do first?' @($pu)) },
+    @{ Name = 'which one should I is no offer';      Block = $false; In = (CcPayload 'qd' 'Which one should I start with?' @($pu)) },
+    @{ Name = 'what would you like to change blocks'; Block = $true; Match = 'AskUserQuestion'; In = (CcPayload 'qk' 'Two points are open. What would you like to change, or should this wait for the new session?' @($pu)) },
+    @{ Name = 'an open question with a quoted name blocks'; Block = $true; Match = 'nothing is pending'; In = (CcPayload 'qp' 'What would you like to change in "Title"?' @($pu)) },
+    @{ Name = 'what would you like me to change blocks'; Block = $true; In = (CcPayload 'ql' '**What would you like me to change?**' @($pu)) },
+    @{ Name = 'an open question asked with the tool passes'; Block = $false; In = (CcPayload 'qm' 'What would you like to change?' (@($pu) + (TTool 'p2' 'AskUserQuestion' @{ questions = @() } 'answered'))) },
+    @{ Name = 'a quoted open question passes';       Block = $false; In = (CcPayload 'qn' 'The page asks "What would you like to change?"' @($pu)) },
+    @{ Name = 'an open question that is not the end passes'; Block = $false; In = (CcPayload 'qo' "What would you like to change?`n`nI changed the title, as you said." @($pu)) },
+    @{ Name = 'a quoted question passes';            Block = $false; In = (CcPayload 'qe' 'The button asks "Would you like me to save?"' @($pu)) },
+    @{ Name = 'an offer with yes or no blocks';      Block = $true;  In = (CcPayload 'qf' 'When it is green, shall I merge it? (yes/no)' @($pu)) },
+    @{ Name = 'copilot offer passes';                Block = $false; In = (CopPayload 'cq' (Turn 'Shall I merge it?')) },
+    @{ Name = 'a sidechain run in the main file passes'; Block = $false; In = (CcPayload 're' 'Done.' (@($pu) + @((TRun 'pytest tests/a.py' $long) | ForEach-Object { $_ -replace '^\{', '{"isSidechain":true,' }))) },
+    @{ Name = 'a run in the PowerShell tool blocks'; Block = $true;  Match = 'took 75 s'; In = (CcPayload 'rf' 'Done.' (@($pu) + (TRun '& .venv\Scripts\python.exe -X utf8 -m pytest tests' $long 'p2' 700 'PowerShell'))) },
+    @{ Name = 'an old log in a short call passes';   Block = $false; In = (CcPayload 'rg' 'Done.' (@($pu) + (TRun 'pytest --collect-only -q; cat full.log' $long 'p2' 9))) },
+    @{ Name = 'the time is no more than the call took'; Block = $true; Match = 'took 80 s'; In = (CcPayload 'rh' 'Done.' (@($pu) + (TRun 'pytest a.py | tee o.log; tail -1 o.log' "$long`n$long" 'p2' 80))) },
+    @{ Name = 'unittest time is read';               Block = $true;  Match = 'took 75 s'; In = (CcPayload 'ri' 'Done.' (@($pu) + (TRun 'python -m unittest' "Ran 40 tests in 75.3s`n`nOK"))) },
+    @{ Name = 'vitest time is read';                 Block = $true;  Match = 'took 75 s'; In = (CcPayload 'rj' 'Done.' (@($pu) + (TRun 'pnpm vitest run' '   Duration  75.31s (transform 1s)'))) },
+    @{ Name = 'jest time is read';                   Block = $true;  Match = 'took 75 s'; In = (CcPayload 'rk' 'Done.' (@($pu) + (TRun 'npm test' 'Time:        75.31 s, estimated 80 s'))) },
+    @{ Name = 'cargo time is read';                  Block = $true;  Match = 'took 75 s'; In = (CcPayload 'rl' 'Done.' (@($pu) + (TRun 'cargo test' 'test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.31s'))) },
+    @{ Name = 'go time is read';                     Block = $true;  Match = 'took 75 s'; In = (CcPayload 'rm' 'Done.' (@($pu) + (TRun 'go test ./...' "ok  `texample.com/a`t75.312s"))) },
+    @{ Name = 'dotnet minutes alone are read';       Block = $true;  Match = 'took 120 s'; In = (CcPayload 'rn' 'Done.' (@($pu) + (TRun 'dotnet test A.sln' 'Passed: 9, Total: 9, Duration: 2 m - A.dll'))) },
+    @{ Name = 'dotnet milliseconds are not minutes'; Block = $false; In = (CcPayload 'ro' 'Done.' (@($pu) + (TRun 'dotnet test A.sln' 'Passed: 9, Total: 9, Duration: 120 ms - A.dll'))) },
+    @{ Name = 'a quoted runner path blocks';         Block = $true;  In = (CcPayload 'rp' 'Done.' (@($pu) + (TRun '"C:/p/.venv/Scripts/python.exe" -m pytest a.py' $long))) },
+    @{ Name = 'long odd input is quick';             Block = $false; Quick = 6000; In = (CcPayload 'rq' 'Done.' (@($pu) + (TRun ('uv run ' + ('--flag ' * 40) + ("`n" * 5000) + ('f(' * 5000) + ' pytest-x') ($long + ("`n" * 50000))))) },
     @{ Name = 'subagent far time keeps its check';   Block = $true;  NoMatch = 'start now'; In = (SubPayload "WAITING: full suite at 18:00; idle by choice: nothing listed") }
 )
 
@@ -188,19 +275,22 @@ $passed = 0
 # The contract group: these cases again, each through a fresh powershell process reading stdin. The hand-back and
 # far-time cases write a once-marker, so their process run gets ids of its own (t<run>p...): the in-process run's
 # marker would otherwise turn the second answer into a pass.
-$contract = @('bare WAITING line blocks', 'non-ASCII bare line blocks', 'malformed JSON passes', 'subagent bare line blocks',
+$contract = @('offer in text blocks', 'bare WAITING line blocks', 'non-ASCII bare line blocks', 'malformed JSON passes', 'subagent bare line blocks',
     'handback bare line denies', 'idle on a far time blocks', 'copilot bare line blocks', 'copilot subagent bare line blocks')
 $runs = @($cases | ForEach-Object { $_ }) + @($cases | Where-Object { $contract -contains $_.Name } | ForEach-Object {
     $x = $_.Clone(); $x.Name = '[process] ' + $x.Name; $x.Process = $true; $x.In = $x.In.Replace("t$run", "t${run}p"); $x })
 $total = $runs.Count
 foreach ($c in $runs) {
     if ($c.Now) { $env:WAITING_CHECK_NOW = $c.Now } else { $env:WAITING_CHECK_NOW = '14:00' }
+    $RegisterFile = Join-Path $cop $(if ($c.NoRegister) { 'none.ps1' } else { 'run_register.ps1' })
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $r = if ($c.Process) { Invoke-Check $c.In } else { Invoke-CheckInProcess $c.In }
     $denied = $r.Out -match '"permissionDecision"\s*:\s*"deny"'
     $blocked = ($r.Out -match '"decision"\s*:\s*"block"') -or $denied
     if ($r.Code -ne 0) { Write-Output "FAIL [$($c.Name)] exit code $($r.Code), expected 0"; continue }
     # A hand-back is answered in PreToolUse's form; a Stop-shaped block there would be ignored by Claude Code.
     if ($c.Block -and [bool]$c.Deny -ne $denied) { Write-Output "FAIL [$($c.Name)] deny form=$denied, expected $([bool]$c.Deny): $($r.Out)"; continue }
+    if ($c.Quick -and $clock.ElapsedMilliseconds -gt $c.Quick) { Write-Output "FAIL [$($c.Name)] took $($clock.ElapsedMilliseconds) ms, limit $($c.Quick)"; continue }
     if ($c.Match -and $r.Out -notmatch $c.Match) { Write-Output "FAIL [$($c.Name)] output lacks '$($c.Match)': $($r.Out)"; continue }
     if ($c.NoMatch -and $r.Out -match $c.NoMatch) { Write-Output "FAIL [$($c.Name)] output has '$($c.NoMatch)': $($r.Out)"; continue }
     if ($blocked -eq $c.Block) { $passed++; Write-Output "PASS [$($c.Name)]" }
@@ -208,8 +298,14 @@ foreach ($c in $runs) {
 }
 Get-ChildItem -LiteralPath (Join-Path ([System.IO.Path]::GetTempPath()) 'waiting_check') -Filter "t$run*" -ErrorAction SilentlyContinue |
     Remove-Item -Force -ErrorAction SilentlyContinue
-Remove-Item -Recurse -Force -LiteralPath $cop -ErrorAction SilentlyContinue
 if (@($runs | Where-Object { $_.Process }).Count -ne $contract.Count) { Write-Output "FAIL [setup] a contract case name matches no case"; $total++ }
+# The script finds the register beside itself: the real file name, through a copy run as the hook runs it.
+$total++
+Copy-Item -LiteralPath $script -Destination (Join-Path $cop 'waiting_check.ps1'); $script = Join-Path $cop 'waiting_check.ps1'
+$r = Invoke-Check (CcPayload 'rz' 'Done.' (@($pu) + (TRun 'pytest tests/a.py' $long)))
+if ((Split-Path $defaultRegister -Leaf) -eq 'run_register.ps1' -and $r.Out -match 'outside the run register') { $passed++; Write-Output 'PASS [[process] register found beside the script]' }
+else { Write-Output "FAIL [[process] register found beside the script] $defaultRegister; output: $($r.Out)" }
+Remove-Item -Recurse -Force -LiteralPath $cop -ErrorAction SilentlyContinue
 Write-Output "$passed/$total passed"
 if ($passed -ne $total) { exit 1 }
 exit 0

@@ -79,6 +79,18 @@ itself.
   the commit that a rollback cannot take back, and for a lock that does not make two sessions take turns. Relying on the
   platform's own transaction (Business Central's implicit commit, a framework's request transaction) is an answer. A step with
   only one writer, or one that only reads, needs none.
+- **Does it rest on something nobody has settled?** (0.347.0) A claim on how the test runner or the platform behaves that a test or a step depends
+  on, with no probe result or source in the spec, and that you could not settle yourself (*Check platform behavior*, below), is a key unknown:
+  the grade is C until it is settled. Name the probe or source that would settle it. So is a time limit the design itself sets with no timing of its largest call in the spec,
+  unless the work sequence measures it before anything is built on the limit. A probe planned as a test to keep is a finding: it is run, written down and removed.
+- **Can a lower role reach a write?** (0.347.0) Where users have different permissions, look for every write path this design adds, changes or
+  newly opens that such a role reaches, also one inside a table's or a called module's own code. Each is named in the design, with a test under that role; a missing one is a finding.
+- **Do the worked examples survive the design's own order?** (0.347.0) Follow each example through the steps or checks as the design orders them.
+  One whose stated result comes from a later step than the one that decides it can never happen as written: a finding. **Where the first match wins** (a list of folders, rules or
+  fallbacks), the design says what an absent or empty target does: skip to the next, or stop.
+- **What does it leave to people, and to the analyzer?** (0.347.0) A step the user must repeat by hand to install, update or
+  run it, neither an open question in the spec nor decided by them, is a finding. Where the
+  project runs an analyzer, so is a design that says nothing on the warnings it adds or removes.
 - **Is it concrete enough to build?** Real modules, real data shapes, real interfaces, and a work sequence with its
   PR grouping — not a restatement of the requirement in technical vocabulary. The steps are vertical slices, each
   delivering one behaviour with its own check and naming its blockers — not one layer at a time (all the schema,
@@ -132,6 +144,10 @@ in your report what it found, or that it found nothing. Its tool not available t
 in one line. On 2026-12-16 no session called it until the user named this moment; a careful read misses a clash between
 two rules that each look right. When it finds a clash and you propose a fix, call it again on the rules as fixed before
 the finding offers the fix (0.279.0): a fix that clears one clash can open another.
+
+**What the check does not cover** (0.347.0): where `check_rules` takes `not_checked`, send it each condition, limit or promise of the text that no rule
+can express, such as timing or two users at once (names and other personal data replaced, at most 500 characters each), and name them in your report as not checked. For a rule with a limit, compare `at_limit` in its entry under
+`readings` with the sentence: *over 1000* and *from 1000* differ exactly there.
 
 **Where the project has saved rules** (0.315.0): a `reasonwright-rules.json` in the root of its checkout, and for a document in a
 worktree, of that worktree. One condition, limit or exception is then enough to call `check_rules`, since it can clash with a saved one:

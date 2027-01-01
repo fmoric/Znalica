@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for watch_agent.sh: scratch repositories, a short tick and stall limit, four cases at a time. Run from anywhere:
 #   bash .claude/scripts/tests/test_watch_agent.sh [case ...]
+# The whole suite holds about half of a 20-core PC: with the run register, run it as a heavy run (AGENT-WATCHER.md, Test it).
 # Prints one line per case and an `N/N passed` total; exits 1 on any failure. Three to five minutes on an idle Windows PC, over ten on a loaded one.
 here=$(cd "$(dirname "$0")" && pwd)
 script=$here/../watch_agent.sh
@@ -28,10 +29,23 @@ c_bad_repo() { mkdir -p "$root/bad_repo/reg"; run bad_repo "$root/none" work 5; 
 c_bad_branch() { repo bad_branch; run bad_branch "$PWD" nosuch 5; expect bad_branch '^NOBRANCH nosuch' ARMED; }
 # Its own clock (0.307.1): counted from the suite's start, it failed whenever the suite ran past 10 minutes.
 c_timelimit() { repo timelimit; now=$(date +%s); run timelimit "$PWD" work 5 "" $((now - 600)); expect timelimit "^TIMELIMIT at 1[0-9] of 5 min" 'STALLED at'
-  grep -q "^ARMED $((now - 600))$" "$root/timelimit/out" || echo "FAIL timelimit :: t0 not kept" > "$root/timelimit/result"; }
+  grep -qE "^ARMED $((now - 600)) \(task started [0-2][0-9]:[0-5][0-9], now [0-2][0-9]:[0-5][0-9]\)$" "$root/timelimit/out" || echo "FAIL timelimit :: t0 not kept" > "$root/timelimit/result"; }
 c_stalled() { repo stalled; run stalled "$PWD" work 60; expect stalled '^STALLED at [0-9]+ of 60 min' '^COMMIT'; }
 c_commit() { repo commit; (armed commit; echo b > b.txt; git add b.txt; git commit -qm two) & run commit "$PWD" work 60
   expect commit '^COMMIT at [0-9]+ of 60 min' '^STALLED'; }
+# A budget with a number of commits: one of two is not enough, two are; a number that is none is refused.
+c_commits_short() { repo commits_short; (armed commits_short; git commit -q --allow-empty -m two) & run commits_short "$PWD" work 60:2
+  expect commits_short '^STALLED at [0-9]+ of 60 min' '^COMMIT'
+  grep -q 'commits still to come, not 2 again' "$root/commits_short/out" || echo "FAIL commits_short :: the re-arm line keeps the count" > "$root/commits_short/result"; }
+# The first commit is seen alone; then a second branch holds the last ones too, which hides them from the agent's own tip.
+c_commits_second_branch() { repo commits_second_branch; (armed commits_second_branch; git commit -q --allow-empty -m two; sleep 1; git commit -q --allow-empty -m three; git commit -q --allow-empty -m four; git branch backup) &
+  run commits_second_branch "$PWD" work 60:3; expect commits_second_branch '^COMMIT at [0-9]+ of 60 min' '^STALLED'; }
+c_commits_enough() { repo commits_enough; (armed commits_enough; git commit -q --allow-empty -m two; git commit -q --allow-empty -m three) & run commits_enough "$PWD" work 60:2
+  expect commits_enough '^COMMIT at [0-9]+ of 60 min' '^STALLED'; }
+c_commits_other_branch() { repo commits_other_branch; (armed commits_other_branch; git checkout -q -b other; git commit -q --allow-empty -m two; git commit -q --allow-empty -m three) &
+  run commits_other_branch "$PWD" work 60:2; expect commits_other_branch '^COMMIT at [0-9]+ of 60 min' '^STALLED'; }
+c_commits_bad() { repo commits_bad; run commits_bad "$PWD" work 60:0; expect commits_bad '^NOBUDGET 60:0' '^ARMED'; }
+c_commits_empty() { repo commits_empty; run commits_empty "$PWD" work 60:; expect commits_empty '^NOBUDGET 60:' '^ARMED'; }
 c_gone() { repo gone; p=$PWD; cd "$root"; (armed gone; mv "$p/.git" "$p/git-away") & run gone "$p" work 60
   expect gone '^GONE work at' '^STALLED'; }
 c_switched_commit() { repo switched_commit; (armed switched_commit; git checkout -q -b other; git commit -q --allow-empty -m two) & run switched_commit "$PWD" work 60
@@ -106,10 +120,56 @@ c_commit_then_works() { repo commit_then_works; echo logs/ > .gitignore; mkdir l
   alive commit_then_works "$PWD" work 60 logs; }
 # A git that cannot read the branch once, on the watcher's third look: one miss is not GONE.
 c_one_miss() { repo one_miss; mkdir "$root/one_miss/bin"; real=$(command -v git)
-  printf '#!/usr/bin/env bash\ncase "$*" in *"--absolute-git-dir"*) echo x >> "%s"; [ "$(wc -l < "%s")" -eq 3 ] && exit 1;; esac\nexec "%s" "$@"\n' \
-    "$root/one_miss/n" "$root/one_miss/n" "$real" > "$root/one_miss/bin/git"; chmod +x "$root/one_miss/bin/git"
+  printf '#!/usr/bin/env bash\nn=%s\ncase "$*" in *" status "*) echo x >> "$n"; [ "$(wc -l < "$n")" -eq 3 ] && exit 1;; *"--absolute-git-dir"*) [ -e "$n" ] && [ "$(wc -l < "$n")" -eq 3 ] && exit 1;; esac\nexec "%s" "$@"\n' \
+    "'$root/one_miss/n'" "$real" > "$root/one_miss/bin/git"; chmod +x "$root/one_miss/bin/git"
   PATH="$root/one_miss/bin:$PATH" run one_miss "$PWD" work 60; [ "$(wc -l < "$root/one_miss/n")" -ge 4 ] || echo GONE never missed > "$root/one_miss/out"
   expect one_miss '^STALLED' '^GONE'; }
+# A status that fails while the worktree is there is neither GONE nor work.
+c_no_status() { repo no_status; mkdir "$root/no_status/bin"; real=$(command -v git)
+  printf '#!/usr/bin/env bash\ncase "$*" in *" status "*) exit 1;; esac\nexec "%s" "$@"\n' "$real" > "$root/no_status/bin/git"; chmod +x "$root/no_status/bin/git"
+  PATH="$root/no_status/bin:$PATH" run no_status "$PWD" work 60; expect no_status '^STALLED' '^GONE'; }
+# ... and a commit is seen all the same.
+c_no_status_commit() { repo no_status_commit; mkdir "$root/no_status_commit/bin"; real=$(command -v git)
+  printf '#!/usr/bin/env bash\ncase "$*" in *" status "*) exit 1;; esac\nexec "%s" "$@"\n' "$real" > "$root/no_status_commit/bin/git"; chmod +x "$root/no_status_commit/bin/git"
+  (armed no_status_commit; git commit -q --allow-empty -m two) & PATH="$root/no_status_commit/bin:$PATH" run no_status_commit "$PWD" work 60; expect no_status_commit '^COMMIT' '^STALLED|^GONE'; }
+c_no_status_edit() { repo no_status_edit; mkdir "$root/no_status_edit/bin"; real=$(command -v git)
+  printf '#!/usr/bin/env bash\ncase "$*" in *" status "*) exit 1;; esac\nexec "%s" "$@"\n' "$real" > "$root/no_status_edit/bin/git"; chmod +x "$root/no_status_edit/bin/git"
+  change='echo $((i % 10)) > a.txt'; PATH="$root/no_status_edit/bin:$PATH" alive no_status_edit "$PWD" work 60; }
+# Work only inside a submodule: commit after commit there, each file as large as before.
+c_submodule() { repo submodule; git init -q ../sub; (cd ../sub; echo 0 > s.txt; git add s.txt; git commit -qm s)
+  git -c protocol.file.allow=always submodule --quiet add ../sub sub 2>/dev/null; git commit -qm sub; [ -e sub/.git ] || { echo "FAIL submodule :: setup" > "$root/submodule/result"; return; }
+  change='(cd sub; echo $((i % 10)) > s.txt; git commit -qam "$i")'; alive submodule "$PWD" work 60; }
+c_detached() { repo detached; git checkout -q --detach; (armed detached; git commit -q --allow-empty -m two) & run detached "$PWD" HEAD 60; expect detached '^COMMIT' '^STALLED'; }
+c_remote_ref() { repo remote_ref; git init -q --bare ../o; git remote add origin ../o; git push -q origin work
+  (armed remote_ref; git push -q origin "$(git commit-tree -p HEAD -m two 'HEAD^{tree}'):work") & run remote_ref "$PWD" origin/work 60; expect remote_ref '^COMMIT' '^STALLED|^The new commit'; }
+c_tracked_edit() { repo tracked_edit; change='echo $((i % 10)) > a.txt'; alive tracked_edit "$PWD" work 60; }   # always the same size
+c_staged_edit() { repo staged_edit; change='echo $((i % 10)) > a.txt; git add a.txt; git checkout-index -f a.txt'; alive staged_edit "$PWD" work 60; }
+c_odd_names() { repo odd_names; mkdir 'my dir'; echo x > "my dir/$(printf '\304\215') -b.txt"; echo x > ./-n; change='echo $((i % 10)) > "my dir/$(printf "\304\215") -b.txt"'; alive odd_names "$PWD" work 60; }
+c_other_branch_name() { repo other_branch_name; git tag work; (armed other_branch_name; git commit -q --allow-empty -m two) & run other_branch_name "$PWD" work 60
+  expect other_branch_name '^COMMIT at [0-9]+ of 60 min' '^STALLED|^The new commit'; }   # that line shows when the tag was followed, not the branch
+c_queued_old() { repo queued_old; echo '{"project":"w","state":"waiting"}' > "$root/queued_old/reg/1.json"; touch -d '2 hours ago' "$root/queued_old/reg/1.json" 2>/dev/null || touch -t 202001010000 "$root/queued_old/reg/1.json"
+  run queued_old "$PWD" work 60; expect queued_old '^STALLED at [0-9]+ of 60 min'; }
+# How many programs one look starts (0.331.0): each is counted by a stand-in on PATH. Two on a clean worktree, five beside changes.
+starts() { n=$1; most=$2; mkdir "$root/$n/bin"
+  for x in git find ls xargs stat grep cat date head wc tr awk sed sleep cygpath; do r=$(type -P $x) || continue
+    printf '#!/usr/bin/env bash\necho %s >> "%s"\nexec "%s" "$@"\n' "$x" "$root/$n/log" "$r" > "$root/$n/bin/$x"; chmod +x "$root/$n/bin/$x"; done
+  PATH="$root/$n/bin:$PATH" run "$n" "$PWD" work 60
+  got=$(awk '/^sleep/{k++} k==2{c++} k==3{exit} END{print c+0}' "$root/$n/log")
+  if grep -q '^STALLED' "$root/$n/out" && [ "$got" -ge 2 ] && [ "$got" -le "$most" ]; then echo "PASS $n"; else echo "FAIL $n :: $got programs in one look, at most $most: $(awk '/^sleep/{k++} k==2' "$root/$n/log" | tr '\n' ' ')"; fi > "$root/$n/result"; }
+c_starts_clean() { repo starts_clean; echo '{"project":"other","state":"waiting"}' > ../reg/1.json; starts starts_clean 2; }
+c_starts_dirty() { repo starts_dirty; echo x > a.txt; echo y > new.txt; starts starts_dirty 5; }
+
+# Changed files with no commit for WATCH_HOLD seconds, while the agent goes on working.
+c_uncommitted() { export WATCH_HOLD=4; repo uncommitted; (armed uncommitted; for i in $(seq 600); do grep -q ' at [0-9]* of' "$root/uncommitted/out" && break; echo $i > n.txt; sleep 0.3; done) &
+  run uncommitted "$PWD" work 60; expect uncommitted '^UNCOMMITTED at [0-9]+ of 60 min, [0-2][0-9]:[0-5][0-9]$' '^STALLED|^COMMIT'; }
+# A commit starts the count again: ten looks' worth of work with a commit every few seconds never wakes.
+c_uncommitted_commits() { export WATCH_HOLD=10; repo uncommitted_commits; change='echo $i > n.txt; [ $((i % 5)) -eq 0 ] && { git add n.txt; git commit -qm $i; }'
+  alive uncommitted_commits "$PWD" work 60; }
+# A run of the agent's that waits in the run register does not count.
+c_uncommitted_queued() { export WATCH_HOLD=4; repo uncommitted_queued; echo x > n.txt; echo '{"project":"w","state":"waiting"}' > ../reg/1.json; change=:; alive uncommitted_queued "$PWD" work 60; }
+# A clean tree never counts, however long the agent works in another folder.
+c_uncommitted_clean() { export WATCH_HOLD=4; repo uncommitted_clean; mkdir ../n; change='echo x >> ../n/f'; alive uncommitted_clean "$PWD" work 60 "" "" ../n; }
+
 c_missing_log_arg() { repo missing_log_arg; run missing_log_arg "$PWD" work 60 $((now - 600)); expect missing_log_arg '^BADT0' '^ARMED'; }
 c_bad_t0() { repo bad_t0; run bad_t0 "$PWD" work 60 "" "<t0>"; expect bad_t0 '^BADT0' '^ARMED'; }
 c_stalled_says_done() { repo stalled_says_done; run stalled_says_done "$PWD" work 60; expect stalled_says_done 'merge-base --is-ancestor'; }

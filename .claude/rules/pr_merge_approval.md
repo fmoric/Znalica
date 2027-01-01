@@ -31,7 +31,7 @@ read like authorization and are not:
    that answered a question about opening the pull request, or a general *"you merge them"*: it covers opening it.
    Report its URL and wait for an instruction to land given after that.
 3. **Task-completion pressure.** Your own *"yes, merge"* is your half of
-   the exchange, not theirs; never call `gh pr merge` in the same turn as `gh pr create`.
+   the exchange, not theirs; never call `gh pr merge` in the same turn as `gh pr create`, unless the user answered your merge question in between.
 
 **A recorded hold outranks an instruction that does not name it**: before landing, look for one as the skill's *A
 recorded hold* says. A hold found: quote it in one question, and land only on the answer.

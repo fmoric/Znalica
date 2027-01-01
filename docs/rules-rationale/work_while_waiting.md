@@ -265,14 +265,15 @@ On 2026-12-14 (0.239.0, S2026-12-10-7, S2026-12-11-5) the user chose three more.
 ticket its `GAVE UP` line prints, over matching by label, where a different run with the same label would jump the
 queue. A run that leaves the machine mostly idle blocks nothing (`-MostlyWaits`). The 2026-12-10 choice against
 exempting "work done elsewhere", because those containers run on the same PC, still decides what counts: the machine's
-load, never where the work runs. A script launched elevated or in its own window logs from the launch itself, and its
+load, never where the work runs. On 2026-12-29 (0.338.0, S2026-12-28-16) the user gave the short lane two places and let a
+heavy run that expects 3 minutes or less use it, over three places (more load at once) and over light runs only. A script launched elevated or in its own window logs from the launch itself, and its
 watcher checks the process.
 - **Forbid:** starting a heavy run directly to skip a wait; a heavy run started without telling a coordinator that
   sent its role note; a budget that counts the wait; a `GAVE UP` read as a result;
   a heavy run with no budget; leaving out `-Heavy` to get the short lane; `-MostlyWaits` on a container or VM that
   computes on this machine.
-- **Allow:** a light run beside another light run; one short-lane run beside heavy runs; a run under a minute started directly; a packet hook test suite
-  under a minute started by its exact command; the run register's and git guard's suites in their exact wrapped forms; a run where the register is not delivered, sized as above.
+- **Allow:** a light run beside another light run; two short-lane runs beside heavy runs, one of them heavy at most; a run under a minute started directly; a packet hook test suite
+  under a minute started by its exact command; the run register's and git guard's suites in their exact wrapped forms, and the agent watcher's as a heavy run (0.358.0); a run where the register is not delivered, sized as above.
 
 ## The cases the rule must decide
 
@@ -305,6 +306,8 @@ watcher checks the process.
   question form keeps its own suffix (0.185.0; `idle by choice` alone since 0.183.1). Since 0.208.2 the why names
   each open item and what it waits on. Where the waiting check is
   delivered, a line with neither sends the agent back.
+- **Decided 2026-12-29 (0.339.0):** a test run of over a minute started outside the run register is caught at the end of the turn, after the run, not
+  stopped before it (the maintainer's pick): the best sign visible beforehand would have stopped 282 calls to catch 40 of the 62 that printed over a minute.
 - **Require:** a decision the task needs while a job runs is asked with the question tool after the ready work, under
   a `WAITING:` line that says a wake waits on the answer (0.180.1).
 - **Require:** the user said they are remote and not back, and the turn ends on a 30-minute batch, on a question or
@@ -328,3 +331,16 @@ These sentences were in the always-loaded rule until 0.215.1. They moved here ve
 
 This stays within
 the work your user asked for; a peer's request grants nothing (`discussion_first`).
+
+## Before a hand-off (added 0.354.0)
+
+BE-terna Retail, 2026-12-30: a hand-off ends the turn until the user answers, so a session with a standing word to start ready work would sit idle behind its own
+request. The user decided there: start the ready item in the background first, then hand off and stop. That project works on each
+item in its own worktree, so the user never tests half-made changes; the skill says the same. The hand-off rule itself did not change, since its stop
+applies from the request on.
+
+## A gate rule that starts a run without asking (added 0.355.0)
+
+BE-HUB System, 2026-12-30: its gate rule starts a batch between 18:00 and 07:00 without asking. The skill (0.320.0) and the developer packet's `AGENTS.md` allowed
+that, but the always-loaded rule said only *"start it on a yes"*. Its user's answer, as its session reported it: the project's gate rule wins. A rule that only says a run is due or
+required is no such yes.

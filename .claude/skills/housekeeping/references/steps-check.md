@@ -127,6 +127,11 @@ If there are several trackers, or the project keeps a **second tree** of items (
 those too, give each file's numbers, and **sum the counts**, never the sizes: the ceiling below is per file — `grep -c` over several files prints one `path:count` line each and never a
 total.
 
+**Notes are counted by their headings** (0.348.0), one `### ` line each, never by bullets: `grep -c '^### ' docs/notes/PENDING_NOTES.md`, and the same on the held notes.
+
+**How many open items have no importance** (0.336.0): the first line of `python .claude/scripts/docgen/generate_docs.py order --tracker <tracker>`, which writes nothing.
+No Python 3.11, or it refuses the list → *not counted*, with the reason. A count here, never a finding by itself: `/housekeeping triage` gives them one (5g).
+
 ### 4c. Signals worth reporting even when no sweep was asked for
 
 1. **Done-but-unarchived** — the `- [x]` count. This is the archive candidate count, not a verdict.
@@ -170,7 +175,7 @@ total.
    `git log --oneline <built-at>..HEAD -- <its sources> | wc -l`. Non-zero is stale: an item may have moved state
    since. A header that names no sources is measured against the whole tree, and say so. A roadmap with a generator (the
    project's own, or `docs/roadmap-notes.toml` beside `.claude/scripts/docgen/`): run its `--check` instead, which answers exactly; a
-   check that could not read a source, or no Python for it, is *not judged*, never current. No roadmap → signal 8. Refresh with `/roadmap`.
+   check that could not read a source, or no Python for it, is *not judged*, never current. Where that script writes the roadmap, no commit hook or CI step checks it, and `AGENTS.md` has no line against one, say so in one line: `/roadmap` offers it (0.337.0). No roadmap → signal 8. Refresh with `/roadmap`.
 7. **The facts list** (0.242.0), where `docs/facts/` exists: the characters in `MUST_KNOW.md` against its 3 000, the *current* entries
    whose *checked* date is over 90 days old, and those whose source is a file that is gone. Count and name them; whether
    a fact still holds is for whoever checks it. No `docs/facts/` is a fact to report. Format: the `answer-before-you-ask`
@@ -183,6 +188,20 @@ total.
    **Not a finding: a document the team decided against**, where `AGENTS.md` says so in a line such as *"No roadmap here: <why>"*. Report
    it as *not kept, by decision*. A release tool that writes the changelog is one. Create with `/system-map`, `/changelog` or
    `/roadmap`; a README as `/shutdown full` Step 7 item 1 says. Never create one on this run without a yes.
+9. **An item that waits for something already done** (0.356.0). An open item may say that it waits for an issue or a pull request, or that one is
+   not merged or still open, long after that changed. Find the lines, for each tracker:
+
+   ```bash
+   grep -nE '#[0-9]+|![0-9]+|/(issues|pull|pullrequest)/[0-9]+' <tracker> | grep -iE 'wait|block|depend|until|once|unmerged|not (yet )?(merged|closed|released)|still open|draft|(after|when) .*(merge|close|release|land)'
+   ```
+
+   Read each hit in its item. Skip one that waits for nothing, one in a ticked item, and a label from a plan (*PR 4*, *PR 16b*): only `#<n>` or a link is a
+   number to look up. The others: `gh issue view <n> --json state,stateReason,closedAt,url` answers for a pull request too, with `-R <owner/repo>` where the item means another
+   repository. **Done** is `MERGED`, or `CLOSED` with `COMPLETED`. `CLOSED` with `/pull/` in the url was closed without a merge, and `NOT_PLANNED` was not
+   done: say that instead. On Azure DevOps a pull request is `!<n>` or a `/pullrequest/` link: the `show`
+   command in the `pr-merge-approval` skill's `references/azure-devops.md` gives its status, without a date; there `#<n>` is a work item, *not checked*. **Report each item whose text disagrees**, with its line, the state and the date, and change none
+   without a yes: that the number is done does not say the item is, or that nothing else holds it. No tool, not signed in, or
+   no such number → *not checked: <why>*, never *still open*. The search reads single lines, so an item in other words is missed: say *"N lines matched"*, never *"nothing waits"*.
 
 **A census is not a sweep, and must not read like one.** *"12 items carry `- [x]`"* is a count;
 *"12 items are closeable"* is an adjudication you did not perform. On a bare run, say which one you did:
@@ -362,7 +381,7 @@ say in the report that the question is open.
      reaches another system, or one whose files hold uncommitted work this run did not make.
    - **Note `git status --short` before and after:** only what differs is the command's. The tracker itself may change, when the
      command gives items their IDs: read that diff.
-   - **It failed, or changed any other file `AGENTS.md` does not name** → commit without the pages, leave what it wrote as it is,
+   - **It failed, or changed any other file `AGENTS.md` does not name** → commit without the pages (where a roadmap check stops that commit: `ROADMAP_CHECK=off git commit …` in a POSIX shell, 0.337.0; PowerShell: the `roadmap` skill, §8), leave what it wrote as it is,
      and say so in Step 8's `Pages` row, with every file it left modified.
 3. Stage only the files identified above (explicitly, never `git add .`).
 4. Commit with: `docs: housekeeping — [one-line summary of what was fixed]`
@@ -380,9 +399,10 @@ say in the report that the question is open.
 **Git state**   : [clean / N files fixed] — branch [name], [ahead/behind origin / sync unknown — fetch failed: reason]
 **Uncommitted** : [N files reviewed, all clean / list classified changes + action taken]
 **Worktrees**   : [clean, N listed / pruned N / removed orphan folder / worktree check failed]
-**Lists**       : tracker [path, how resolved: named in AGENTS.md / probed / none — candidates probed: ...] — [N open, N done, N bytes, under / over / over, decided <date>; the same for each further tracker, then the open and done sums]; notes [N entries, N over 30 days / no file at <path>]; resume pointer [current / stale: last record <date> vs last commit <date> / no file at <path>]; system map [current / stale: built at <commit>, N source commits since / missing / not kept, by decision]; changelog [current / behind: N listable commits since <marker or tag> / owned by <tool> / missing / not kept, by decision]; roadmap [current / stale: N commits since / missing / not kept, by decision]; root README [present / missing / title or template only]
+**Lists**       : tracker [path, how resolved: named in AGENTS.md / probed / none — candidates probed: ...] — [N open, N done, N bytes, under / over / over, decided <date>; the same for each further tracker, then the open and done sums]; notes [N entries, N over 30 days / no file at <path>]; resume pointer [current / stale: last record <date> vs last commit <date> / no file at <path>]; system map [current / stale: built at <commit>, N source commits since / missing / not kept, by decision]; changelog [current / behind: N listable commits since <marker or tag> / owned by <tool> / missing / not kept, by decision]; roadmap [current / stale: N commits since / missing / not kept, by decision]; root README [present / missing / title or template only]; waiting items [N lines matched, N numbers looked up, N out of date: <line, number, state, date> / N not checked: why]
 **Memory**      : claude [N files read; always-loaded total N chars vs the 120 000-char total floor (excludes ~/.claude); largest <path> N chars vs the 40 000-char floor / no file at <path>]; copilot [N files, N chars — no limit documented or measured]
 **Triage**      : [not run — census only, N closeable candidates / N items adjudicated: N closed, N stale claims, N superseded, N duplicate, N unactionable — each with its evidence]
+**Importance**  : [N open items without one / not counted: why / triage: N marked on the user's yes, N changed place / marks written, order left: why]
 **Scoping**     : [not run — census only, N rules loaded unconditionally / N adjudicated: N narrowed, N justified, N moved to a skill — mirror twins updated in the same change]
 **Archive**     : [not run — N done items unarchived / N items moved to <path>, open count N → N (+N moved = N), N anchors repointed]
 **Tracker size**: [no tracker over / decided <date>, asked again over N bytes / asked: <the answer>, N → N bytes, on branch <name>, holds elsewhere once merged / asked, no answer yet] — [open N bytes, done N, other N, sum = file size]

@@ -119,6 +119,35 @@ $cases = @(
     @('B', $pyAnsiC, 'allow', 'waiting'),
     @('B', $pyHeredoc, 'allow', 'waiting'),
     @('B', $pyHeredocDash, 'allow', 'waiting'),
+    # --- a pipe after the run register hides its exit code (0.334.0)
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | grep -v PASS', 'deny', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" 2>&1 | tail -5', 'deny', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" |& tail -5', 'deny', 'pipe'),
+    @('B', 'cd /c/VS && timeout 600 powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | tee run.log', 'deny', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job x -runfile C:/t/a.ps1 | tail', 'deny', 'pipe'),
+    @('B', 'pwsh -File "C:\my work\.claude\scripts\run_register.ps1" -Job x -Run "ver" | cat', 'deny', 'pipe'),
+    @('B', 'bash -c ''powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job \"x/pre-check\" -BudgetMinutes 5 -Run \"uv run pytest -q\" | tail -3''', 'deny', 'pipe'),
+    @('B', '(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q") | tail -3', 'deny', 'pipe'),
+    @('B', '{ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q"; } | tail -3', 'deny', 'pipe'),
+    @('B', 'X=$(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | tail -3)', 'deny', 'pipe'),
+    @('cb', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | tail -3', 'deny', 'pipe'),
+    @('P', 'bash -c ''powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | tail -3''', 'deny', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q"', 'allow', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" > run.log 2>&1', 'allow', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" || echo stopped', 'allow', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -List | grep heavy', 'allow', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -History | head -20', 'allow', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job x -Run "type a.txt | findstr b"', 'allow', 'pipe'),
+    @('B', 'set -o pipefail; powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | tail -5', 'allow', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | tail -5; echo ${PIPESTATUS[0]}', 'allow', 'pipe'),
+    @('B', 'cat plan.txt | powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q"', 'allow', 'pipe'),
+    @('B', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q"; git log | head -3', 'allow', 'pipe'),
+    @('B', 'grep -rn "run_register.ps1 -Run" docs | head', 'allow', 'pipe'),
+    @('B', 'echo $(powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q") | tail', 'allow', 'pipe'),
+    @('B', 'grep -run run_register.ps1 docs | head', 'allow', 'pipe'),
+    @('P', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | Select-Object -Last 5', 'allow', 'pipe'),
+    @('cp', 'powershell -NoProfile -ExecutionPolicy Bypass -File .claude/scripts/run_register.ps1 -Job "x/pre-check" -BudgetMinutes 5 -Run "uv run pytest -q" | Select-Object -Last 5', 'allow', 'pipe'),
+    @('cs', 'powershell -File run_register.ps1 -Job x -Run "ver" | Select-Object -Last 5', 'allow', 'pipe'),
     # --- the brief's matrix: must block
     @('B', 'find / -name x.dll', 'deny', 'brief'),
     @('B', 'find / -iname ''*.al'' -path "*Program Files*"', 'deny', 'brief'),
@@ -333,7 +362,7 @@ $ErrorActionPreference = 'Stop'
 Write-Result '[contract] Constrained Language Mode: exit 0, no error' ($code -eq 0 -and $out -notmatch 'Cannot|Exception|error') "(exit $code, out: $out)"
 
 # The .claude/settings.json entries, run the way each tool runs them on Windows. Claude Code sets CLAUDE_PROJECT_DIR and
-# runs them in Git Bash, or in PowerShell when there is no Git Bash. Copilot CLI runs the same entries in PowerShell,
+# runs them in PowerShell by their shell key, or in Git Bash where it ignores that key. Copilot CLI runs the same entries in PowerShell,
 # without the variable and not from the project (github/copilot-cli#4001), and denies the tool call when a preToolUse
 # hook fails - so there they must print nothing and exit 0. So must bash on a machine with no PowerShell (macOS, Linux).
 function Get-HookCommandSource {
@@ -578,6 +607,22 @@ if (-not (Test-Path -LiteralPath $reportScript)) {
     }
     foreach ($k in $watcherForms.Keys) { Write-Result "[report] a watcher command, ${k}: recognised" ($watcherForms[$k] -match $WatcherRun) '' }
     foreach ($k in $notWatcherForms.Keys) { Write-Result "[report] not a watcher command, ${k}" ($notWatcherForms[$k] -notmatch $WatcherRun) '' }
+    # (0.331.0) The report names the folder a watcher follows, before the table cuts its command line.
+    $folderForms = [ordered]@{
+        '"C:\Program Files\Git\usr\bin\bash.exe" .claude/scripts/watch_agent.sh C:/Users/x/Documents/GitHub/worktrees/bt523 feat/x 60' = 'worktrees/bt523'
+        'bash .claude/scripts/watch_agent.sh "C:\my work\Some Project\" work' = 'my work/Some Project'
+        'bash ".claude/scripts/watch_agent.sh" ''/c/a b/c d'' work' = 'a b/c d'
+        'bash -c "bash .claude/scripts/watch_agent.sh \"/c/x/my proj\" work 60"' = 'x/my proj'
+        'bash -c ''eval "bash .claude/scripts/watch_agent.sh /c/x/y work"''' = 'x/y'
+        'bash -c "grep -n x .claude/scripts/watch_agent.sh C:/other/place; bash .claude/scripts/watch_agent.sh C:/r/mine work"' = 'r/mine'
+        'bash .claude/scripts/watch_agent.sh . work' = ''
+        'bash .claude/scripts/watch_agent.sh' = ''
+        'find / -name other.sh' = ''
+    }
+    foreach ($k in $folderForms.Keys) { $got = Get-WatchedFolder $k; Write-Result "[report] the folder a watcher follows: '$($folderForms[$k])'" ($got -ceq $folderForms[$k]) "(got '$got' from $k)" }
+    $far = New-Proc 8536 404 'bash.exe' 30 ('"C:\Program Files\Git\usr\bin\bash.exe" .claude/scripts/watch_agent.sh C:/Users/' + ('long/' * 30) + 'worktrees/bt523 work')
+    $text = Format-Report @(Group-LeftoverTrees @($far) @{} $cutoff { @($far) }.GetNewClosure()) 10
+    Write-Result '[report] a watcher in a long path is listed with its project' ($text -match 'agent watcher \(watch_agent\.sh\) of worktrees/bt523, which') $text
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $long = ('bash -c "' + (';a/' * 10000)) -match $WatcherRun
     Write-Result "[report] a 30000-character command line is judged in $($clock.ElapsedMilliseconds) ms (limit 5000)" (-not $long -and $clock.ElapsedMilliseconds -lt 5000) ''
@@ -637,26 +682,36 @@ if (-not (Test-Path -LiteralPath $reportScript)) {
 # hold the cores, and failed a guard that was no slower on a busy PC.
 function Get-CpuMs { return [int][Diagnostics.Process]::GetCurrentProcess().TotalProcessorTime.TotalMilliseconds }
 
+# On a PC at 100 % the same work takes more processor time too (0.334.0: 10.8 s on 2026-12-19). So a check over the limit is held against
+# a plain loop timed right after it: 1 to 3 s in runs of 2026-12-28, where the guard needed 1 to 4 s for the longest text.
+function Test-Speed([int]$Ms) {
+    if ($Ms -lt 5000) { return $true }
+    $from = Get-CpuMs; $n = 0; for ($i = 0; $i -lt 10000000; $i++) { $n += $i }
+    $ref = (Get-CpuMs) - $from
+    Write-Output "note: $Ms ms is over the limit of 5000; a plain loop took $ref ms, so up to $(5 * $ref) ms passes" | Out-Host
+    return ($Ms -lt 5 * $ref)
+}
+
 # A long command (a big heredoc) is still answered quickly.
 $big = "cat > big.md <<'EOF'`n" + (('find / -name x is what not to do; ' * 30 + "`n") * 60) + "EOF`necho ok"
 $from = Get-CpuMs
 $got = Get-Decision (Invoke-SearchGuard (New-Payload 'B' $big $repo))
 $ms = (Get-CpuMs) - $from
-Write-Result "[speed] a $($big.Length)-char command is allowed in $ms ms of processor time (limit 5000)" ($got -eq 'allow' -and $ms -lt 5000) "(got $got)"
+Write-Result "[speed] a $($big.Length)-char command is allowed in $ms ms of processor time (limit 5000, more on a loaded PC)" ($got -eq 'allow' -and (Test-Speed $ms)) "(got $got)"
 
 # 0.190.31: a heredoc fed to bash is parsed as a script, the slower path.
 $bigBash = "bash <<'EOF'`n" + (('echo find is fine here; ls -la; ' * 30 + "`n") * 60) + "EOF"
 $from = Get-CpuMs
 $got = Get-Decision (Invoke-SearchGuard (New-Payload 'B' $bigBash $repo))
 $ms = (Get-CpuMs) - $from
-Write-Result "[speed] a $($bigBash.Length)-char script fed to bash is allowed in $ms ms of processor time (limit 5000)" ($got -eq 'allow' -and $ms -lt 5000) "(got $got)"
+Write-Result "[speed] a $($bigBash.Length)-char script fed to bash is allowed in $ms ms of processor time (limit 5000, more on a loaded PC)" ($got -eq 'allow' -and (Test-Speed $ms)) "(got $got)"
 
 # 0.250.0: the waiting check runs on every command, so one very long line must cost it nothing.
 $bigLine = "cat > f.json <<'EOF'`n" + ('"cmd": "python run.py node x py y" , ' * 4000) + "`nEOF"
 $from = Get-CpuMs
 $got = Get-Decision (Invoke-SearchGuard (New-Payload 'B' $bigLine $repo))
 $ms = (Get-CpuMs) - $from
-Write-Result "[speed] a $($bigLine.Length)-char single line naming python is allowed in $ms ms of processor time (limit 5000)" ($got -eq 'allow' -and $ms -lt 5000) "(got $got)"
+Write-Result "[speed] a $($bigLine.Length)-char single line naming python is allowed in $ms ms of processor time (limit 5000, more on a loaded PC)" ($got -eq 'allow' -and (Test-Speed $ms)) "(got $got)"
 
 $total = $script:passed + $script:failed
 Write-Output "$($script:passed)/$total passed"

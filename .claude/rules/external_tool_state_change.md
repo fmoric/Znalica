@@ -16,15 +16,15 @@ process or service, a shared database, cluster or cloud environment, permissions
 script, a Dockerfile, a Makefile target, an npm `postinstall` or a CI step counts as running it.**
 
 **Any MCP server change — the project's own `.mcp.json` too — runs the `mcp-server-setup` skill first**;
-registering is not installing.
+registering is not installing. **What an update brought**, new or changed tools: the `tool-updates` skill.
 
-**If yes, do these four things first. None of them changes anything.**
+**If yes, do these four things first:**
 
 1. **Consult the curated source for that tool** — the knowledge MCP if one is connected, otherwise the
    authoritative docs — before you compose the command. Reading about the tool earlier does not cover how this
    operation behaves.
 2. **Inspect the current state** with the tool's own list, status or `--version` command, matched to the tool
-   you are actually running. **If the thing is already there, the install step is already done.**
+   you run. **If the thing is already there, the install step is already done.**
 3. **Check who else is using it** — other agent sessions, other projects, other people's terminals, processes
    holding its files or its port. A per-user install is shared by every session on the machine.
 4. **Stop and ask, and wait,** if something already there would be overwritten, repointed, removed or

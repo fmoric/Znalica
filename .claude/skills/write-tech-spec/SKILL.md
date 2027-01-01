@@ -46,8 +46,12 @@ server or code graph, as `AGENTS.md` → *Delegating to an agent* says), **and R
 listed** (the architect checks the spec's rules with it before it finishes), **and carries no figure** — no estimate, budget or time limit — **and
 no conclusion for the architect to confirm.** A number in the prompt anchors the design. A design constraint the
 user stated (no new tables, use the standard API) and a user's answer to one of the spec's open questions do go
-in, each marked as the user's words — and your report names those answers, so whoever owns the functional spec
+in, each marked as the user's words with the date — and your report names those answers, so whoever owns the functional spec
 can add them to it. Estimating is the separate `estimate-effort` skill.
+
+**The spec says whose decision each one is** (0.342.0): the user's, with their words and the date; *from the functional
+spec*, with its section; or *chosen by the session, not asked*. A choice of yours, of the architect or of a reviewer is never written as accepted by the user. Say so in the
+prompt, check the finished spec for it, and show the user every *not asked* choice with your report, before anyone builds.
 
 Do **not** reproduce the architect's method here — it owns the design standard in full; this skill only feeds
 it the input and reports the result.
@@ -75,8 +79,13 @@ design fits the real codebase.
   `design-reviewer` agent also accepts being invoked directly with no functional spec, and then grades
   code-fit alone and says so — but that path does not come through this skill, so do not offer it as an
   option here.)
+- **Save the review before the architect changes the spec** (0.342.0), as `hand-off-a-change` step 3 says, as
+  `review-<spec's file name>-r<round>.md`.
 - Report the grade you get back. **At `B` or better the developer can build; below `B` it goes back to the
   architect**, not to the developer.
+- **Put the design questions to the user once the review's findings are settled** (0.351.0): a finding can change the options, or remove the
+  question. Ask earlier only when a finding cannot be fixed without the answer. A choice the user made before a later finding that
+  changes what it rests on is put to them again, with that finding.
 - **Before you put any of the spec's open questions to the user, answer the ones you can open**
   (`answer_before_you_ask`): a platform's documented default, a version scheme, where a tool is installed from. Ask
   only what is left, with the default you found as the recommendation.

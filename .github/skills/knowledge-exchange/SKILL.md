@@ -22,6 +22,8 @@ Use at the **start** of authoring (a spec, a research brief, a design), to find 
    is *searching/querying a knowledge base or store*. Match on purpose, not name.
 2. **Query** it with the topic/problem terms. **Don't repeat a query** — the `tool_retry` rule caps that at 2
    attempts per tool and topic, and a rephrased query is the same topic; after both fail, say the store was not searched — not that nothing was found.
+   **A search that answers but finds nothing is no proof either** (0.348.0): where you hold a tool that lists the store's articles, look
+   through its list once before you say that the store has none. Without one, say *the search found none*.
    **Keep the total to a handful of focused queries, not a sweep** — no rule enforces this one; it is your
    judgment. Surface the top hits — titles + links — to the user.
 3. **Decide reuse, with the user** — if a prior spec/brief covers this, **start from it** (adapt, don't

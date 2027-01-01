@@ -68,6 +68,15 @@ $WatcherFile = '(?:"(?:[^"]*[\\/])?watch_agent\.sh"|''(?:[^'']*[\\/])?watch_agen
 $ShellStart = '(?:[^\s"'']{0,400}[\\/])?(?:ba)?sh(?:\.exe)?(?:\s+(?!-[a-z]*c\s)--?[a-z]+(?:\s+pipefail)?)*\s+'
 $WatcherRun = '(?i)^\s*(?:"[^"]*"|\S+)(?:\s+(?!-[a-z]*c\s)--?[a-z]+(?:\s+pipefail)?)*\s+' + $WatcherFile + '|(?:\s-l?c\s+["'']?|\beval\s+["'']?|;\s*|&&\s*|\|\|\s*)' + $ShellStart + $WatcherFile
 
+# (0.331.0) The last two parts of the folder a watcher follows, so that a session can tell whose it is: the table below cuts the
+# command line before that folder, and four sessions could not name the owner of two watchers (2026-12-28).
+function Get-WatchedFolder([string]$Cmd) {
+    $m = [regex]::Match($Cmd, $WatcherRun)   # the call that starts it, not an earlier word that only names the file
+    if (-not $m.Success -or $Cmd.Substring($m.Index + $m.Length) -notmatch '^["'']?\s+(?:\\?"([^"\\]*(?:\\(?!")[^"\\]*)*)|''([^'']*)|([^\s"'']+))') { return '' }
+    $dir = "$($Matches[1])$($Matches[2])$($Matches[3])"
+    return (@($dir -split '[\\/]+' | Where-Object { $_ -and $_ -ne '.' }) | Select-Object -Last 2) -join '/'
+}
+
 # The classification, kept free of process calls so the tests can feed it any shape.
 #   $Candidates  - the watched processes: ProcessId, ParentProcessId, Name, CreationDate (+ what the report prints).
 #   $ParentStart - PID -> start time for each candidate's parent that is alive ($null when unreadable). A parent PID
@@ -134,7 +143,8 @@ function Group-LeftoverTrees($Candidates, [hashtable]$ParentStart, [datetime]$Cu
                 $reasons.Add('runs from a Claude Code session folder (Temp\claude\...)')
             }
             if ($cmd -and $p.Name -in @('bash.exe', 'sh.exe') -and $cmd -match $WatcherRun -and -not ($reasons -like 'is an agent watcher*')) {
-                $reasons.Add('is an agent watcher (watch_agent.sh), which ends by itself at its budget')
+                $folder = Get-WatchedFolder $cmd
+                $reasons.Add('is an agent watcher (watch_agent.sh)' + $(if ($folder) { " of $folder" }) + ', which ends by itself at its budget')
             }
             if (-not $watchedMember -and $p.Name -notin $NotWork -and -not ($reasons -like 'has a working child*')) {
                 $reasons.Add(('has a working child: {0} (PID {1})' -f $p.Name, $id))

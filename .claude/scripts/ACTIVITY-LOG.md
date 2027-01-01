@@ -27,7 +27,8 @@ One line per subagent start and stop, appended to `.agent-activity/<YYYY-MM-DD>.
 
 Copilot CLI also runs the `.claude/settings.json` entries. Copilot CLI 1.0.112 runs them with `CLAUDE_PROJECT_DIR`
 set, and also adds `COPILOT_HOOK_DEPTH` to the hooks it runs (measured 2026-11-18). Since 0.199.2 the entry's
-gate tests both, so under Copilot the script does not start. As a second line, the script skips a Claude-shaped
+gate tests both, so under Copilot the script does not start. Since 0.329.0 the entry sets `"shell": "powershell"`, so Claude Code starts
+PowerShell itself, with no Git Bash. As a second line, the script skips a Claude-shaped
 payload that carries a `timestamp`: Copilot's has one, and Claude Code's has none (its hooks docs). Nor does it
 write a start twice for the same session and agent id. **This rests on a field Claude
 Code does not send today:** if it ever adds a `timestamp`, Claude lines stop without an error, so a re-delivery's

@@ -57,7 +57,7 @@ command, and `%NAME%` is replaced. Keep `"`, `&`, `%` and line breaks out of `--
 | `gh pr create` | `az repos pr create --source-branch <branch> --target-branch <primary> --title "<title>" --description "@<file>"`; `--draft true` for a draft. Without a title or description it takes them from the commit when there is only one |
 | `gh pr ready <n>` · `--undo` | `az repos pr update --id <n> --draft false` · `--draft true` |
 | `gh pr edit <n> --body-file` | `az repos pr update --id <n> --description "@<file>"`. It replaces the whole text, so the file holds the old one, read with `show`, and the new line. Read it back after |
-| `gh pr merge <n> --squash --delete-branch` | `az repos pr update --id <n> --status completed --squash true --delete-source-branch true` |
+| `gh pr merge <n> --squash` | `az repos pr update --id <n> --status completed --squash true --delete-source-branch false`: the source branch stays, and the skill's step 5 decides whether it goes |
 | retarget a stacked pull request | no option for it in `az repos pr update`: ask the user to change the target in the web page |
 
 - **A landing by another name:** `--auto-complete true` and `--bypass-policy true`, on `create` too. The merge gate covers both, and

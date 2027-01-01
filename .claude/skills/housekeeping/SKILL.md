@@ -1,6 +1,6 @@
 ---
 name: housekeeping
-description: Use when asked for housekeeping, a cleanup, or a workspace or tracker health check — audits git state, worktrees, to-do lists and instruction-file sizes; reports unless asked to act.
+description: Use when asked for housekeeping, a cleanup, a workspace or tracker health check — audits git state, worktrees, to-do lists, their order, instruction files; reports unless asked to act.
 ---
 
 # Workspace Housekeeping
@@ -25,7 +25,7 @@ Read the text after the skill's name in the user's message for a mode word (`/ho
 **If there is none, you are in the default mode** — the destructive work is opt-in, and a missing argument must never be read as
 permission to sweep.
 
-| invocation | Steps 1–4 | Step 5 (triage, incl. 5f) | Step 6 (archive) |
+| invocation | Steps 1–4 | Step 5 (triage, incl. 5f; 5g, the importance, only in `triage`) | Step 6 (archive) |
 |---|---|---|---|
 | `/housekeeping` | run | **report candidates only** | **report candidates only** |
 | `/housekeeping triage` | run | run | report candidates only |

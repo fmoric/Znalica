@@ -34,6 +34,7 @@ The first writes the Markdown, the JSON and the page together, or says *already 
 nothing: exit 0 is current, **1 is stale**, and **2 means it could not judge** (a source it could not read, wrong notes),
 which is never reported as current. Both print the warnings, so exit 0 can still come with a part of the tracker left out. The project is the one the script was delivered into; `--root <folder>` names another.
 
+0. **No check at each commit here, and no line in `AGENTS.md` that says the user does not want one** → offer it once (§8, 0.337.0).
 1. **Bring the notes up to date first** with what this session decided or learned (§4), each with its source. **Compare their `tracker` list with the
    trackers `AGENTS.md` names** (0.318.0), and add one that is missing: the script reads only the files in that list, and calls the roadmap current without the others.
 2. Run it, and **read every warning it prints**. One is work for you: a notes entry that matches no tracker item, an item whose
@@ -54,7 +55,7 @@ script then refuses and names both:
    `requires` that names one of their old ids out of the notes, and note what it said.
 3. Run the script, read the new ids, put those references back with them, and run it again.
 
-**Where to commit it:** with the work, where `AGENTS.md` says to rebuild it with each change, or with the other lists on one branch at the session's end, never in a pull request for the roadmap
+**Where to commit it:** with the work, where `AGENTS.md` says to rebuild it with each change or the check of §8 is on, or with the other lists on one branch at the session's end, never in a pull request for the roadmap
 alone while other work goes on (`pr-merge-approval`, *List changes ride with the work*).
 
 ## 3 — First use in a project
@@ -72,7 +73,8 @@ alone while other work goes on (`pr-merge-approval`, *List changes ride with the
 3. **Read the notes file once, whole**, with what the command said: items that may now be listed twice, items the tracker ticks but
    the old roadmap did not call done, and text that was not carried over.
 4. Run the script, and **compare with the earlier roadmap** (`git diff`): no id lost, and every changed state explained by a source.
-5. **Add one line to `AGENTS.md`** (with the change, in the same review), so `/shutdown` and `/housekeeping` run it too:
+5. **Offer the check at each commit** (§8).
+6. **Add one line to `AGENTS.md`** (with the change, in the same review), so `/shutdown` and `/housekeeping` run it too:
 
    > After editing `docs/TODO.md` (each tracker, where there are several) or `docs/roadmap-notes.toml`, run `python .claude/scripts/docgen/generate_docs.py roadmap` and
    > commit `docs/roadmap.md`, `docs/roadmap.json` and `docs/roadmap.html` with it. The ids it gives are the roadmap's; it writes none into the tracker.
@@ -101,6 +103,11 @@ It holds what no other file says. A misspelt field is an error, not ignored. Eve
 - **An id is given once.** The tracker's own id is kept, whatever its title becomes; any other item keeps the one the last `roadmap.json` gave it, found by its
   title. When the tracker rewords a title, add an `[[item]]` with the new title as `match` and the old `id`. An item moved from the
   tracker to the notes keeps its `id`; when its title changes there, add `was` = the title before.
+- **Importance, due date and what waits for an item come from the tracker** (0.337.0), never from the notes: the line `importance: high · due: 2027-01-18 · blocks: <what waits>`
+  under an open item, or a heading such as `## High Priority`. `/housekeeping triage` writes them. The roadmap shows them and orders a theme's open items by them: high,
+  medium, no mark, low, then the earlier due date. A mark that cannot be read is a warning.
+- **`due` and `target` are two things:** `due`, in the tracker, is when it must be done; `target`, in the notes, is when it is planned. Both are shown, and a plain date in `target`
+  after `due` is a warning: ask the user which one moves.
 - **Changing `output`** → move the three files there in the same change; the JSON holds the ids.
 - **Code** → themes are what the work is for, with phases or milestones as themes inside them.
 - **Specs and processes** (a consultant-style repository) → a theme for each business process and an item for each spec, its `spec`
@@ -163,6 +170,46 @@ stale file, uses a different exit code for a source it could not read, and judge
 included; a test in the project's suite that runs it; a self-test on small invented inputs against a known-good output; and a line in
 `AGENTS.md` naming the command and the kind of change that requires it. **A `--check` result is about the tree it ran on**: after the
 last commit or amend, run it again before you report it passed.
+
+## 8 — A check at each commit (0.337.0)
+
+`roadmap_commit_check.sh`, beside the generator, stops a commit that changes a tracker, the notes, a spec an item names or the roadmap, and leaves the roadmap stale or a part of this out. It says which command puts it
+right, and writes nothing itself. It is inert until a git hook calls it. **Only for a roadmap this script writes, and only on the user's yes**, asked with the question tool. The cost to name: a commit that touches the to-do
+list has to hold the rebuilt roadmap, also when it only ticks one item, and every commit takes 1 to 1.5 seconds longer. **Not checked:** a rebase, and a merge without conflicts, here, by a pull or on the git host.
+
+**A no, or a case below where nothing may be changed** → one line in `AGENTS.md`, *"No roadmap check at each commit: <the reason>"*, and it is not offered again. **A check the project already has** (a hook or a CI step that
+runs `--check`) stays, and nothing is offered.
+
+**A yes:**
+
+1. **Find where git looks for hooks:** `git config --show-origin core.hooksPath` and `git rev-parse --git-path hooks`; and a hook manager: `.husky/`, `lefthook.yml`, `.pre-commit-config.yaml`.
+2. **These are the lines.** The path is from the repository's root, where git starts a hook; for a project in a subfolder put that folder before both paths (`app/.claude/…`):
+
+   ```sh
+   # The roadmap fits the to-do list, or the commit is stopped.
+   if [ -f .claude/scripts/docgen/roadmap_commit_check.sh ]; then
+     sh .claude/scripts/docgen/roadmap_commit_check.sh || exit 1
+   fi
+   ```
+
+3. **Where they go**, the first that fits:
+   - **A hook manager** → into its pre-commit step, in its own form; its setting of `core.hooksPath` stays.
+   - **`core.hooksPath` names a folder outside the project** → that hook serves other projects too: change nothing, say so.
+   - **`core.hooksPath` names a folder of the project** → into its `pre-commit`, or a new one there. The setting stays.
+   - **Not set, and `.git/hooks` holds a hook without the ending `.sample`** → it is this clone's only, and setting `core.hooksPath` would switch it off. Name each one and ask: move them into `.githooks/` with
+     the lines (then the next point), or add the lines to `.git/hooks/pre-commit`, for this clone only.
+   - **Nothing** → a new `.githooks/pre-commit` in the repository's root, also for a project in a subfolder: `#!/bin/sh`, then the lines. `git config core.hooksPath .githooks` works for this clone and its worktrees. In `AGENTS.md`: *"After cloning, once: `git config core.hooksPath
+     .githooks` (the roadmap check at each commit)."*
+
+   In a hook that exists, put them before anything that ends it (`exit`, `exec`).
+4. **Make a new hook file executable, on disk and in git:** `chmod +x <the hook>`, then `git add --chmod=+x <the hook>`. On Mac and Linux git skips one that is not.
+5. **Line ends:** a hook with Windows line ends fails in some shells. Add to `.gitattributes`, where they are missing: `*.sh text eol=lf`, and for a new hook `.githooks/* text eol=lf`.
+6. **`AGENTS.md` has the line that says to rebuild the roadmap with each change** (§3, step 6)? Add it if not: without it `/shutdown` and `/housekeeping` commit the list alone, and the check stops them.
+7. **Try the hook, not the script,** once the roadmap is current and committed, with nothing else staged. Add an open item to the tracker, `git add` it, and run `git hook run pre-commit` (git 2.36 or later): it has to **fail** and name
+   the stale files. Then take exactly that item out again and `git add` the tracker. It passed → the hook is not in use: look at steps 3 and 4. *NOT RUN* → this PC has no Python 3.11, and every commit here
+   passes unchecked: tell the user.
+
+**The roadmap cannot be rebuilt now and the commit must land** (a session record) → `ROADMAP_CHECK=off git commit …` in Git Bash or another POSIX shell (PowerShell: `$env:ROADMAP_CHECK='off'; git commit …; Remove-Item Env:ROADMAP_CHECK`) skips this check for that one commit, and no other hook; never `--no-verify`. Say in the report that the roadmap is stale.
 
 ## Report
 

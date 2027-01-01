@@ -29,8 +29,9 @@ decision is made by comparing the local tip with the PR's merged head *before* a
 every commit is in that head — then nothing that did not land can be lost — and the `(was <sha>)` is reported for
 a one-step undo.
 **Why the remote branch needs an instruction:** its deletion leaves the machine, so it goes only through the
-landing itself (`--delete-branch`) or an instruction that covers it. Decided by the maintainer on 2026-10-19,
-both splits.
+forge's own setting or an instruction that covers it. Decided by the maintainer on 2026-10-19, both splits. Until
+0.342.1 the merge command's `--delete-branch` was a third way; it deletes before the checks above can run, and
+Repo-Atlas's Claude Code hook stops it.
 
 ## Field notes moved from the rule body
 

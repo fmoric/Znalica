@@ -17,7 +17,7 @@
 # A string, not [int[]]: under -File a comma list arrives as one argument.
 param([string]$Case = '')
 # Anything it cannot read exits here, never falls through to a full run (which holds every core in case 15).
-$lastCase = 28
+$lastCase = 34
 $cases = @($Case -split '[,\s]+' | Where-Object { $_ })
 $bad = @($cases | Where-Object { $_ -notmatch '^\d{1,2}$' -or [int]$_ -lt 1 -or [int]$_ -gt $lastCase })
 if ($bad.Count -gt 0 -or ($Case.Trim() -and $cases.Count -eq 0) -or $args.Count -gt 0) {
@@ -31,6 +31,11 @@ if (-not (Test-Path $script)) { Write-Output "FAIL [setup] run_register.ps1 not 
 $env:RUN_REGISTER_DIR = Join-Path ([System.IO.Path]::GetTempPath()) ('run_register_test_' + [guid]::NewGuid().ToString('N').Substring(0, 12))
 $work = Join-Path $env:RUN_REGISTER_DIR 'work'        # the wrappers' working folder: outputs and release files
 New-Item -ItemType Directory -Path $work -Force | Out-Null
+
+# (0.333.0) A made-up CPU load for every case, so that a busy PC neither delays the heavy ones nor gives a run extra time.
+$env:RUN_REGISTER_TEST_CPU = Join-Path $work 'cpu.txt'
+function Set-Cpu([string]$n) { Set-Content -LiteralPath $env:RUN_REGISTER_TEST_CPU -Value $n -Encoding ASCII }
+Set-Cpu 10
 
 # Run as if outside any registered run: started through the register itself, every wrapper below would otherwise
 # inherit RUN_REGISTER_PARENT, run nested with no entry, and fail every waiting case. Restored at the end.
@@ -72,12 +77,13 @@ function Finish($w, [int]$seconds = 120) {
     if ($e -and $e.Trim()) { $t += ' [stderr] ' + $e.Trim() }
     return @{ Text = $t; Code = $w.P.ExitCode }
 }
-function Wait-For([scriptblock]$cond, [int]$seconds = 30) {
+# 60 s, not 30 (0.334.0): on 2026-12-28 a heavy run needed 27 s from its QUEUED line to its first WAITING line, and case 5 failed while the run was right.
+function Wait-For([scriptblock]$cond, [int]$seconds = 60) {
     $until = (Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $until) { if (& $cond) { return $true }; Start-Sleep -Milliseconds 200 }
     return $false
 }
-# 60 s, not Wait-For's 30: a wrapper starting on a loaded PC (another suite's processes still ending) once took
+# 60 s: a wrapper starting on a loaded PC (another suite's processes still ending) once took
 # longer, and case 8 failed while the nested run itself was right (Knowledge-Documentation, 2026-12-07).
 function Wait-Running([string]$job, [int]$seconds = 60) {
     return (Wait-For -seconds $seconds -cond {
@@ -133,7 +139,13 @@ function Get-HostCpu {
     } catch { return -1 }
 }
 
-function Want([int]$n) { return ($cases.Count -eq 0 -or $cases -contains $n) }
+# Says when each case starts (0.341.0), so that the parts of the release run can be cut by measured time. Not Write-Output: `if (Want n)` reads that.
+$script:suiteClock = [System.Diagnostics.Stopwatch]::StartNew()
+function Want([int]$n) {
+    $yes = ($cases.Count -eq 0 -or $cases -contains $n)
+    if ($yes) { [Console]::Out.WriteLine(('INFO case {0} starts at {1} s' -f $n, [int]$script:suiteClock.Elapsed.TotalSeconds)) }
+    return $yes
+}
 # Cases 11 to 13 and 26 start this fake build server (a copy of ping.exe), and cases 14 and 15 both run the spawner below;
 # both are made here so any of them runs alone.
 Copy-Item -LiteralPath (Join-Path $env:SystemRoot 'System32\ping.exe') -Destination (Join-Path $work 'VBCSCompiler.exe') -Force
@@ -185,7 +197,7 @@ try {
     $a = Start-Wrapper 'lightA' @('-Job', 'lightA', '-Run', (Q (Hold 'lightA')))
     $okA = Wait-Running 'lightA'
     $b = Finish (Start-Wrapper 'lightB' @('-Job', 'lightB', '-Run', (Q 'exit 0')))
-    Check 'light beside light does not wait' ($okA -and -not $a.P.HasExited -and $b.Text -notmatch 'WAITING' -and $b.Code -eq 0) "A running=$okA; B: $($b.Text)"
+    Check 'light beside light does not wait' ($okA -and -not $a.P.HasExited -and $b.Text -cnotmatch 'WAITING' -and $b.Code -eq 0) "A running=$okA; B: $($b.Text)"
     $r = Finish (Start-Wrapper 'list1' @('-List'))
     Check '-List shows a running entry' ($r.Text -match 'running .*/lightA \(light') $r.Text
     Release 'lightA'; $null = Finish $a
@@ -240,7 +252,7 @@ try {
     $env:RUN_REGISTER_PARENT = '1'
     try { $n = Finish (Start-Wrapper 'nested' @('-Job', 'nested', '-Heavy', '-Run', (Q 'exit 5'))) } finally { Remove-Item Env:RUN_REGISTER_PARENT }
     Release 'heavyF'; $null = Finish $a
-    Check 'a nested run does not wait on its parent' ($okA -and $n.Code -eq 5 -and $n.Text -match 'inside the registered run' -and $n.Text -notmatch 'WAITING') "holding run heavyF seen running=$okA; code $($n.Code): $($n.Text)"
+    Check 'a nested run does not wait on its parent' ($okA -and $n.Code -eq 5 -and $n.Text -match 'inside the registered run' -and $n.Text -cnotmatch 'WAITING') "holding run heavyF seen running=$okA; code $($n.Code): $($n.Text)"
     }
 
     if (Want 9) {
@@ -422,23 +434,112 @@ try {
     $r = Finish (Start-Wrapper 'list2' @('-List'))
     $g = Finish (Start-Wrapper 'light4' @('-Job', 'light4', '-BudgetMinutes', '4', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
     Release 'heavyG'; $null = Finish $a
-    Check 'a short-lane run starts at once beside a heavy one' ($okA -and $sh.Code -eq 0 -and $sh.Text -match 'QUEUED .*light, short lane, budget 3 min' -and $sh.Text -notmatch 'WAITING') "heavyG running=$okA; code $($sh.Code): $($sh.Text)"
+    Check 'a short-lane run starts at once beside a heavy one' ($okA -and $sh.Code -eq 0 -and $sh.Text -match 'QUEUED .*light, short lane, budget 3 min' -and $sh.Text -cnotmatch 'WAITING') "heavyG running=$okA; code $($sh.Code): $($sh.Text)"
     Check '-List shows when a heavy run stops' ($r.Text -match 'running .*/heavyG \(heavy, .*, stops by [0-9]{2}:[0-9]{2}\)') $r.Text
     Check 'a light run with a budget over 3 still waits' ($g.Code -eq 75 -and $g.Text -match 'WAITING .* for running .*/heavyG' -and $g.Text -cnotmatch 'STARTED') "code $($g.Code): $($g.Text)"
     }
 
+    if (Want 32) {
+    # 32. (0.334.0) A light run that expects at most 3 minutes takes a place in the lane by itself, two at a time (0.338.0; one before); the others wait as before.
+    $a = Start-Wrapper 'passH' @('-Job', 'passH', '-Heavy', '-BudgetMinutes', '10', '-Run', (Q (Hold 'passH')))
+    $okA = Wait-Running 'passH'
+    $n = Finish (Start-Wrapper 'passNone' @('-Job', 'passNone', '-BudgetMinutes', '8', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    $g = Finish (Start-Wrapper 'passLong' @('-Job', 'passLong', '-BudgetMinutes', '8', '-ExpectMinutes', '3.5', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    $z = Finish (Start-Wrapper 'passZ' @('-Job', 'passZ', '-ExpectMinutes', '2', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    # Past its estimate a run that passed no longer holds the lane against a run with a short budget.
+    $e = Start-Wrapper 'passE' @('-Job', 'passE', '-BudgetMinutes', '8', '-ExpectMinutes', '0.02', '-Run', (Q (Hold 'passE')))
+    $okE = Wait-Running 'passE'
+    $e2 = Start-Wrapper 'passE2' @('-Job', 'passE2', '-BudgetMinutes', '8', '-ExpectMinutes', '0.02', '-Run', (Q (Hold 'passE2')))
+    $okE = (Wait-Running 'passE2') -and $okE; Start-Sleep -Seconds 2
+    $e1 = Finish (Start-Wrapper 'passE1' @('-Job', 'passE1', '-BudgetMinutes', '1', '-Run', (Q 'exit 0')))
+    Release 'passE'; $null = Finish $e
+    # One place is taken (passE2). A live run that queued earlier and may pass (an entry of this test's own process, which never takes the lane) goes first.
+    $plant = Join-Path $env:RUN_REGISTER_DIR ('{0}-{1}.json' -f $PID, (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks)
+    ([ordered]@{ project = 'x'; job = 'passF1'; heavy = $false; pid = $PID; queued = (Get-Date).AddMinutes(-1).ToString('o'); state = 'waiting'; short_lane = $false; mostly_waits = $false; may_pass = $true } | ConvertTo-Json) |
+        Set-Content -LiteralPath $plant -Encoding ASCII
+    $f2 = Finish (Start-Wrapper 'passF2' @('-Job', 'passF2', '-BudgetMinutes', '8', '-ExpectMinutes', '2', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    $okF = Test-Path -LiteralPath $plant; Remove-Item -LiteralPath $plant -Force -ErrorAction SilentlyContinue
+    Release 'passE2'; $null = Finish $e2
+    Check 'an estimate without a budget does not pass' ($z.Code -eq 75 -and $z.Text -cnotmatch 'STARTED|SHORT LANE') $z.Text
+    Check 'two runs past their estimate do not hold the lane against a short budget' ($okE -and $e1.Code -eq 0 -and $e1.Text -cnotmatch 'WAITING') $e1.Text
+    Check 'of two that may pass, the one queued first goes first' ($okF -and $f2.Code -eq 75 -and $f2.Text -cnotmatch 'STARTED|SHORT LANE') "planted entry kept: $okF; $($f2.Text)"
+    $b = Start-Wrapper 'passA' @('-Job', 'passA', '-BudgetMinutes', '8', '-ExpectMinutes', '3', '-Run', (Q (Hold 'passA')))
+    $okB = Wait-Running 'passA'
+    $r = Finish (Start-Wrapper 'passList' @('-List'))
+    $a2 = Start-Wrapper 'passA2' @('-Job', 'passA2', '-BudgetMinutes', '8', '-ExpectMinutes', '3', '-Run', (Q (Hold 'passA2')))
+    $okA2 = Wait-Running 'passA2'
+    $c = Start-Wrapper 'passB' @('-Job', 'passB', '-BudgetMinutes', '8', '-ExpectMinutes', '2', '-Run', (Q (Hold 'passB')))
+    $d = Start-Wrapper 'passC' @('-Job', 'passC', '-BudgetMinutes', '8', '-ExpectMinutes', '2', '-Run', (Q (Hold 'passC')))
+    $okC = (Wait-For -seconds 60 -cond { (Text $c) -match 'WAITING .*/passH' }) -and (Wait-For -seconds 60 -cond { (Text $d) -match 'WAITING .*/passH' })
+    Release 'passH'; $null = Finish $a
+    $both = (Wait-Running 'passB') -and (Wait-Running 'passC')
+    $h = Finish (Start-Wrapper 'passH2' @('-Job', 'passH2', '-Heavy', '-BudgetMinutes', '1', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    Release 'passB'; Release 'passC'; $rc = Finish $c; $rd = Finish $d
+    $h3 = Finish (Start-Wrapper 'passH3' @('-Job', 'passH3', '-Heavy', '-BudgetMinutes', '1', '-Run', (Q 'exit 0')))
+    Release 'passA'; $rb = Finish $b; Release 'passA2'; $ra2 = Finish $a2
+    Check 'a run expected to take 3 min or less starts beside a heavy one' ($okA -and $okB -and $rb.Code -eq 0 -and $rb.Text -match 'SHORT LANE [0-9:]+: expected to take 3 min, so it starts beside running .*/passH ' -and $rb.Text -cnotmatch 'WAITING') $rb.Text
+    Check 'without an estimate, or with a longer one, it waits' ($n.Code -eq 75 -and $g.Code -eq 75 -and "$($n.Text)$($g.Text)" -cnotmatch 'STARTED|SHORT LANE') "$($n.Text) | $($g.Text)"
+    Check '-List shows it in the lane, with its own budget' ($r.Text -match '/passA \(light, .*, short lane, stops by') $r.Text
+    Check 'a second one starts beside it' ($okA2 -and $ra2.Code -eq 0 -and $ra2.Text -match 'SHORT LANE' -and $ra2.Text -cnotmatch 'WAITING') $ra2.Text
+    Check 'the lane takes two at a time; the others start together after the heavy run' ($okC -and $both -and $rc.Code -eq 0 -and $rd.Code -eq 0 -and "$($rc.Text)$($rd.Text)" -notmatch 'SHORT LANE') "$($rc.Text) | $($rd.Text)"
+    Check 'a heavy run waits for those, not in the lane' ($h.Code -eq 75 -and $h.Text -match 'WAITING .*/pass[BC]') $h.Text
+    Check 'a heavy run does not wait for those in the lane' ($h3.Code -eq 0 -and $h3.Text -cnotmatch 'WAITING') $h3.Text
+    }
+
+    if (Want 33) {
+    # 33. (0.338.0) A heavy run that expects at most 3 minutes passes too, one heavy run in the lane at a time, after its CPU wait.
+    $a = Start-Wrapper 'hvBig' @('-Job', 'hvBig', '-Heavy', '-BudgetMinutes', '10', '-Run', (Q (Hold 'hvBig')))
+    $okA = Wait-Running 'hvBig'
+    $n = Finish (Start-Wrapper 'hvLong' @('-Job', 'hvLong', '-Heavy', '-BudgetMinutes', '8', '-ExpectMinutes', '4', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    $b = Start-Wrapper 'hvOne' @('-Job', 'hvOne', '-Heavy', '-BudgetMinutes', '8', '-ExpectMinutes', '1', '-Run', (Q (Hold 'hvOne')))
+    $okB = Wait-Running 'hvOne'
+    $r = Finish (Start-Wrapper 'hvList' @('-List'))
+    $c = Finish (Start-Wrapper 'hvTwo' @('-Job', 'hvTwo', '-Heavy', '-BudgetMinutes', '8', '-ExpectMinutes', '1', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    # A second heavy one that goes on waiting wants the same place, so it must not keep the light one out of the other.
+    $w = Start-Wrapper 'hvWait' @('-Job', 'hvWait', '-Heavy', '-BudgetMinutes', '8', '-ExpectMinutes', '1', '-Run', (Q 'exit 0'))
+    $okW = Wait-For -seconds 60 -cond { (Text $w) -match 'WAITING .*/hvBig' }
+    $l = Finish (Start-Wrapper 'hvLight' @('-Job', 'hvLight', '-BudgetMinutes', '8', '-ExpectMinutes', '1', '-Run', (Q 'exit 0')))
+    $tw = Text $w; $stillW = $tw -cnotmatch 'STARTED'
+    Release 'hvOne'; $rb = Finish $b; $rw = Finish $w
+    Set-Cpu 84
+    $d = Start-Wrapper 'hvCpu' @('-Job', 'hvCpu', '-Heavy', '-BudgetMinutes', '8', '-ExpectMinutes', '1', '-Run', (Q 'exit 0'))
+    $okD = Wait-For -seconds 60 -cond { (Text $d) -match 'WAITING [0-9:]+ for a calmer CPU' }
+    # While it waits for the CPU it keeps no place (two light ones start), and is not marked as held by the CPU alone.
+    $r2 = Finish (Start-Wrapper 'hvList2' @('-List'))
+    $l1 = Start-Wrapper 'hvL1' @('-Job', 'hvL1', '-BudgetMinutes', '8', '-ExpectMinutes', '1', '-Run', (Q (Hold 'hvL1')))
+    $okL1 = Wait-Running 'hvL1'
+    $l2 = Finish (Start-Wrapper 'hvL2' @('-Job', 'hvL2', '-BudgetMinutes', '8', '-ExpectMinutes', '1', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    Release 'hvL1'; $null = Finish $l1
+    $early = (Text $d) -cmatch 'STARTED|SHORT LANE'
+    Set-Cpu 10
+    $rd = Finish $d
+    Release 'hvBig'; $null = Finish $a
+    Check 'a heavy run expected to take 3 min or less starts beside a heavy one' ($okA -and $okB -and $rb.Code -eq 0 -and $rb.Text -match 'SHORT LANE [0-9:]+: expected to take 1 min, so it starts beside running .*/hvBig ') $rb.Text
+    Check 'a heavy run with a longer estimate waits' ($n.Code -eq 75 -and $n.Text -cnotmatch 'STARTED|SHORT LANE') $n.Text
+    Check '-List shows it as heavy and in the lane' ($r.Text -match '/hvOne \(heavy, .*, short lane, stops by') $r.Text
+    Check 'a second heavy run does not join it in the lane' ($okB -and $c.Code -eq 75 -and $c.Text -cnotmatch 'STARTED|SHORT LANE') $c.Text
+    Check 'a short light run does, past a heavy one that waits for the place' ($okB -and $okW -and $stillW -and $l.Code -eq 0 -and $l.Text -match 'SHORT LANE' -and $l.Text -cnotmatch 'WAITING') "okB=$okB okW=$okW stillW=$stillW; the heavy one: $tw; $($l.Text)"
+    Check 'the waiting heavy one takes the place when it is free' ($rw.Code -eq 0 -and $rw.Text -match 'SHORT LANE .*/hvBig ') $rw.Text
+    Check 'one that waits for the CPU keeps no place' ($okD -and $okL1 -and $l2.Code -eq 0 -and $l2.Text -match 'SHORT LANE') $l2.Text
+    Check 'nor does it let runs pass those behind it' ($r2.Text -match '/hvCpu ' -and $r2.Text -notmatch 'waits only for a calmer CPU') $r2.Text
+    Check 'it waits for a calmer CPU before it takes the place' ($okD -and -not $early -and $rd.Code -eq 0 -and $rd.Text -match '(?s)WAITING .*calmer CPU.*SHORT LANE .*/hvBig .*STARTED') $rd.Text
+    }
+
     if (Want 18) {
     # 18. (0.230.0) A short-lane run blocks no heavy run: one queued while it runs starts at once. A second short-lane
-    #     run waits for it.
+    #     run starts beside it (0.338.0), a third waits.
     $a = Start-Wrapper 'shortH' @('-Job', 'shortH', '-BudgetMinutes', '3', '-Run', (Q (Hold 'shortH')))
     $okA = Wait-Running 'shortH'
     $r = Finish (Start-Wrapper 'list3' @('-List'))
     $hv = Finish (Start-Wrapper 'heavyI' @('-Job', 'heavyI', '-Heavy', '-BudgetMinutes', '1', '-Run', (Q 'exit 0')))
-    # One short-lane run at a time: its budget stop does not reach container work, so short runs must not pile up.
+    # Two short-lane runs at a time: a budget stop does not reach container work, so short runs must not pile up.
+    $s2 = Start-Wrapper 'shortH2' @('-Job', 'shortH2', '-BudgetMinutes', '3', '-Run', (Q (Hold 'shortH2')))
+    $ok2 = Wait-Running 'shortH2'
     $sj = Finish (Start-Wrapper 'shortJ' @('-Job', 'shortJ', '-BudgetMinutes', '1', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
-    Release 'shortH'; $null = Finish $a
-    Check 'a heavy run starts at once beside a short-lane one' ($okA -and $hv.Code -eq 0 -and $hv.Text -notmatch 'WAITING') "shortH running=$okA; code $($hv.Code): $($hv.Text)"
-    Check 'a short-lane run waits for another short-lane run' ($sj.Code -eq 75 -and $sj.Text -match 'WAITING .* for running .*/shortH' -and $sj.Text -cnotmatch 'STARTED') "code $($sj.Code): $($sj.Text)"
+    Release 'shortH'; $null = Finish $a; Release 'shortH2'; $r2 = Finish $s2
+    Check 'a heavy run starts at once beside a short-lane one' ($okA -and $hv.Code -eq 0 -and $hv.Text -cnotmatch 'WAITING') "shortH running=$okA; code $($hv.Code): $($hv.Text)"
+    Check 'a second short-lane run starts beside the first' ($ok2 -and $r2.Code -eq 0 -and $r2.Text -cnotmatch 'WAITING') $r2.Text
+    Check 'a third short-lane run waits' ($ok2 -and $sj.Code -eq 75 -and $sj.Text -match 'WAITING .* for running .*/shortH' -and $sj.Text -cnotmatch 'STARTED') "code $($sj.Code): $($sj.Text)"
     Check '-List marks a short-lane run' ($r.Text -match 'running .*/shortH \(light, .*, short lane, stops by [0-9]{2}:[0-9]{2}\)') $r.Text
     }
 
@@ -490,7 +591,7 @@ try {
     $okA = Wait-Running 'heavyL'
     $w = Start-Wrapper 'waits' @('-Job', 'waits', '-MostlyWaits', '-BudgetMinutes', '10', '-Run', (Q (Hold 'waits')))
     $okW = Wait-Running 'waits'
-    $beside = $okW -and -not $a.P.HasExited -and (Text $w) -notmatch 'WAITING'
+    $beside = $okW -and -not $a.P.HasExited -and (Text $w) -cnotmatch 'WAITING'
     $r = Finish (Start-Wrapper 'list4' @('-List'))
     Release 'heavyL'; $null = Finish $a
     $h = Finish (Start-Wrapper 'heavyM' @('-Job', 'heavyM', '-Heavy', '-BudgetMinutes', '1', '-Run', (Q 'exit 0')))
@@ -499,7 +600,7 @@ try {
     $n1 = Finish (Start-Wrapper 'waitsnob' @('-Job', 'waitsnob', '-MostlyWaits', '-Run', (Q 'exit 0')))
     $n2 = Finish (Start-Wrapper 'waitsheavy' @('-Job', 'waitsheavy', '-MostlyWaits', '-Heavy', '-BudgetMinutes', '5', '-Run', (Q 'exit 0')))
     Check 'a mostly-waits run starts at once beside a heavy one' ($okA -and $beside -and $r.Text -match 'running .*/waits \(light, .*, mostly waits, stops by') "heavyL running=$okA; beside=$beside; $(Text $w) | $($r.Text)"
-    Check 'a heavy run starts at once beside a mostly-waits one' ($okW -and $still -and $h.Code -eq 0 -and $h.Text -notmatch 'WAITING') "waits running=$okW, still=$still; code $($h.Code): $($h.Text)"
+    Check 'a heavy run starts at once beside a mostly-waits one' ($okW -and $still -and $h.Code -eq 0 -and $h.Text -cnotmatch 'WAITING') "waits running=$okW, still=$still; code $($h.Code): $($h.Text)"
     Check '-MostlyWaits without a budget, or with -Heavy, exits 64' ($n1.Code -eq 64 -and $n2.Code -eq 64 -and ($n1.Text + $n2.Text) -cnotmatch 'STARTED') "codes $($n1.Code), $($n2.Code): $($n1.Text) $($n2.Text)"
     }
 
@@ -662,7 +763,7 @@ try {
     # Cases 27 and 28 use register folders of their own, so that no other case's runs are in the history they read.
     $mainDir = $env:RUN_REGISTER_DIR
     function Get-Rows { return @(Get-ChildItem -LiteralPath $env:RUN_REGISTER_DIR -Filter 'history-*.tsv' -File | Sort-Object Name | ForEach-Object { [System.IO.File]::ReadAllLines($_.FullName) } | Where-Object { $_ -notlike 'queued*' } | ForEach-Object { , $_.Split("`t") }) }
-    function Get-Row([string]$job) { foreach ($x in @(Get-Rows)) { if ($x[4] -eq $job) { return ($x -join '|') } }; return '' }
+    function Get-Row([string]$job) { foreach ($x in @(Get-Rows)) { if ($x[4] -eq $job) { return (@($x | Select-Object -First 12) -join '|') } }; return '' }
     if (Want 27) {
     # 27. (0.319.0) Every run that ends leaves one history line that says how it ended.
     $env:RUN_REGISTER_DIR = Join-Path $work 'reg27'; New-Item -ItemType Directory -Path $env:RUN_REGISTER_DIR -Force | Out-Null
@@ -734,28 +835,206 @@ try {
         "${d0}T00:00:01`t`t${d0}T00:00:02`tB`tj`tlight`t`t`t3600`t`t75`tgave up"
         "${d6}T00:00:01`t${d6}T00:00:01`t`tB`tj`tlight`t`t`t0`t`t`tlost"
         "${d7}T23:59:58`t${d7}T23:59:58`t${d7}T23:59:59`tB`tj`tlight`t`t`t0`t36000`t0`tended"
+        "${d0}T00:00:01`t${d0}T00:00:01`t${d0}T00:00:02`tC`tj`tlight`t4`t`t0`t0`t0`tended`t91`t2"
+        "${d0}T00:00:01`t${d0}T00:00:01`t${d0}T00:00:02`tC`tj`tlight`t4`t`t0`t0`t124`tbudget stop`t91`t2"
+        "${d0}T00:00:01`t${d0}T00:00:01`t${d0}T00:00:02`tC`tj`tlight`t4`t`t0`t0`t124`tbudget stop`t40`t"
         'half a line'
     ) | Set-Content -LiteralPath (Join-Path $env:RUN_REGISTER_DIR 'history-2026-01.tsv') -Encoding ASCII
     $o = Finish (Start-Wrapper 'hsum' @('-History'))
-    Check '-History adds up each project, a gave-up run apart' ($o.Text -match '\| A \| 3 \| 2\.0 \| 0\.5 \| 1 \| 0\.5 \| 25 % \| 0 \| 0 \| 0 \|' -and $o.Text -match '\| B \| 1 \| 0\.0 \| 1\.0 \| 0 \| 0\.0 \| - \| 1 \| 1 \| 0 \|' -and $o.Text -match '\| all \| 4 \| 2\.0 \| 1\.5 \|') $o.Text
+    Check '-History adds up each project, a gave-up run apart' ($o.Text -match '\| A \| 3 \| 2\.0 \| 0\.5 \| 1 \| 0\.5 \| 25 % \| 0 \| 0 \| 0 \|' -and $o.Text -match '\| B \| 1 \| 0\.0 \| 1\.0 \| 0 \| 0\.0 \| - \| 1 \| 1 \| 0 \|' -and $o.Text -match '\| all \| 7 \| 2\.0 \| 1\.5 \|') $o.Text
+    Check '-History counts the runs that got extra time, and those stopped all the same' ($o.Text -match '\| C \| 3 \|.*\| 0 \| 2 \(1\) \|' -and $o.Text -match '\| A \| 3 \|.*\| 0 \(0\) \|') $o.Text
     Check '-History has a row per day, and says which line it could not read' ($o.Text -match "\| $d6 \| 1 \|" -and $o.Text -notmatch "\| $d7 \|" -and $o.Text -match "the oldest kept is of $d7" -and $o.Text -match '1 history line') $o.Text
     $o = Finish (Start-Wrapper 'hdays' @('-History', '-Days', '0'))
     Check '-Days 0 exits 64' ($o.Code -eq 64) "code $($o.Code): $($o.Text)"
     $env:RUN_REGISTER_DIR = $mainDir
     }
 
+    if (Want 30) {
+    # 30. (0.333.0) A heavy run waits for a calmer CPU, at most -CalmWaitMinutes, and holds no light run meanwhile. The load
+    #     is made up (Set-Cpu), but for the last check. Recallwright, 2026-12-28: a suite started at about 90 % ran past its
+    #     8 minutes, and took 56 s on a calm PC.
+    $r = Finish (Start-Wrapper 'cpuCalm' @('-Job', 'cpuCalm', '-Heavy', '-BudgetMinutes', '5', '-Run', (Q 'exit 0')))
+    Check 'a heavy run on a calm PC does not wait' ($r.Code -eq 0 -and $r.Text -match 'CPU wait 10 min' -and $r.Text -cnotmatch 'WAITING|STILL HIGH') $r.Text
+    Set-Cpu 84
+    $a = Start-Wrapper 'cpuA' @('-Job', 'cpuA', '-Heavy', '-BudgetMinutes', '9', '-Run', (Q (Hold 'cpuA')))
+    $okA = Wait-For -seconds 60 -cond { (Text $a) -match 'WAITING [0-9:]+ for a calmer CPU \(84 %, limit 60 %\)' }
+    $l = Finish (Start-Wrapper 'cpuLight' @('-Job', 'cpuLight', '-Run', (Q 'exit 0')))
+    Check 'a light run passes a heavy one that waits for the CPU' ($okA -and $l.Code -eq 0 -and $l.Text -cnotmatch 'WAITING' -and (Text $a) -cnotmatch 'STARTED') "A: $(Text $a) light: $($l.Text)"
+    $b = Start-Wrapper 'cpuB' @('-Job', 'cpuB', '-Heavy', '-BudgetMinutes', '9', '-CalmWaitMinutes', '0', '-Run', (Q (Hold 'cpuB')))
+    $okB = Wait-For -seconds 60 -cond { (Text $b) -match 'WAITING [0-9:]+ for waiting [^ ]*/cpuA ' }
+    Check 'a later heavy run stays behind it, its own CPU wait off' ($okB -and (Text $b) -cnotmatch 'STARTED') "B: $(Text $b)"
+    $l = Finish (Start-Wrapper 'cpuLight2' @('-Job', 'cpuLight2', '-Run', (Q 'exit 0')))
+    Check 'a light run passes the heavy one behind it too' ($l.Code -eq 0 -and $l.Text -cnotmatch 'WAITING') $l.Text
+    $r = Finish (Start-Wrapper 'cpuList' @('-List'))
+    Check '-List says that it waits only for the CPU' ($r.Text -match '/cpuA \(heavy.*waits only for a calmer CPU' -and $r.Text -notmatch '/cpuB \(heavy[^)]*calmer') $r.Text
+    Set-Cpu 20
+    $okA = Wait-Running 'cpuA'
+    Release 'cpuA'; Release 'cpuB'
+    $ra = Finish $a; $rb = Finish $b
+    Check 'it starts when the reading falls, then the later one' ($okA -and $ra.Code -eq 0 -and $rb.Code -eq 0 -and $ra.Text -notmatch 'STILL HIGH') "A: $($ra.Text) B: $($rb.Text)"
+    Set-Cpu 84
+    $r = Finish (Start-Wrapper 'cpuCap' @('-Job', 'cpuCap', '-Heavy', '-BudgetMinutes', '5', '-CalmWaitMinutes', '0.05', '-Run', (Q 'exit 6')))
+    Check 'after its CPU wait it starts anyway, and says so' ($r.Code -eq 6 -and $r.Text -match 'WAITING .*calmer CPU' -and $r.Text -match 'CPU STILL HIGH, 84 %') $r.Text
+    # Held by a run, not by the CPU: it keeps its place, and a later light run waits behind it.
+    $l = Start-Wrapper 'cpuL' @('-Job', 'cpuL', '-Run', (Q (Hold 'cpuL')))
+    $null = Wait-Running 'cpuL'
+    $q = Start-Wrapper 'cpuQ' @('-Job', 'cpuQ', '-Heavy', '-BudgetMinutes', '9', '-CalmWaitMinutes', '0.02', '-Run', (Q (Hold 'cpuQ')))
+    $okQ = Wait-For -seconds 60 -cond { (Text $q) -match 'WAITING [0-9:]+ for running [^ ]*/cpuL ' }
+    $z = Finish (Start-Wrapper 'cpuZ' @('-Job', 'cpuZ', '-MaxWaitMinutes', '0.03', '-Run', (Q 'exit 0')))
+    Check 'held by another run it holds its place, whatever the CPU' ($okQ -and $z.Code -eq 75 -and $z.Text -match 'cpuQ') "Q: $(Text $q) later light: $($z.Text)"
+    Release 'cpuL'; Release 'cpuQ'; $null = Finish $l; $rq = Finish $q
+    # The limit runs by the clock from the first CPU wait, also while a light run that passed holds the run: without that, light
+    # runs one after the other kept a heavy one waiting to its longest wait (review of 0.333.0: ten passed in a minute).
+    $q = Start-Wrapper 'cpuQ2' @('-Job', 'cpuQ2', '-Heavy', '-BudgetMinutes', '9', '-CalmWaitMinutes', '0.5', '-Run', (Q 'exit 0'))
+    $okQ = Wait-For -seconds 60 -cond { (Text $q) -match 'WAITING [0-9:]+ for a calmer CPU' }
+    $l = Start-Wrapper 'cpuL2' @('-Job', 'cpuL2', '-Run', (Q (Hold 'cpuL2')))
+    $okL = Wait-Running 'cpuL2'
+    Start-Sleep -Seconds 31
+    $z = Finish (Start-Wrapper 'cpuZ2' @('-Job', 'cpuZ2', '-MaxWaitMinutes', '0.03', '-Run', (Q 'exit 0')))
+    Release 'cpuL2'; $null = Finish $l; $rq = Finish $q
+    # Held by a run for 26 s of its 36, then by the CPU: it starts at 36 s, not 18 s (half of 36) after the light run ended.
+    $l = Start-Wrapper 'cpuL3' @('-Job', 'cpuL3', '-Run', (Q (Hold 'cpuL3')))
+    $okL3 = Wait-Running 'cpuL3'
+    $q3 = Start-Wrapper 'cpuQ3' @('-Job', 'cpuQ3', '-Heavy', '-BudgetMinutes', '9', '-MaxWaitMinutes', '0.6', '-Run', (Q 'exit 0'))
+    $okQ3 = Wait-For -seconds 60 -cond { (Text $q3) -match 'QUEUED' }
+    Start-Sleep -Seconds 26
+    Release 'cpuL3'; $null = Finish $l; $r3 = Finish $q3
+    $s3 = 999; if ($r3.Text -match 'STARTED [^\r\n]*waited (\d+)m(\d+)s') { $s3 = 60 * [int]$Matches[1] + [int]$Matches[2] }
+    Check 'the CPU wait ends with the longest wait' ($okL3 -and $okQ3 -and $r3.Code -eq 0 -and $s3 -ge 26 -and $s3 -le 41) "waited $s3 s: $($r3.Text)"
+    Check 'light runs that pass one after the other do not stretch its CPU wait' ($okQ -and $okL -and $z.Code -eq 75 -and $rq.Code -eq 0 -and $rq.Text -notmatch 'STILL HIGH') "heavy: $($rq.Text) later light: $($z.Text)"
+    Set-Cpu 'none'
+    $r = Finish (Start-Wrapper 'cpuNone' @('-Job', 'cpuNone', '-Heavy', '-BudgetMinutes', '5', '-Run', (Q 'exit 7')))
+    Check 'a CPU that cannot be read holds no run' ($r.Code -eq 7 -and $r.Text -match 'CPU not read' -and $r.Text -notmatch 'averaged') $r.Text
+    $savedCpu = $env:RUN_REGISTER_TEST_CPU; Remove-Item Env:RUN_REGISTER_TEST_CPU
+    $r = Finish (Start-Wrapper 'cpuReal' @('-Job', 'cpuReal', '-Heavy', '-BudgetMinutes', '5', '-CalmWaitMinutes', '0.05', '-Run', (Q 'ping -n 3 127.0.0.1 >nul')))
+    $env:RUN_REGISTER_TEST_CPU = $savedCpu
+    Check 'the real load is read' ($r.Code -eq 0 -and $r.Text -match 'ENDED .*averaged \d{1,3} % CPU' -and $r.Text -notmatch 'CPU not read') $r.Text
+    Set-Cpu 10
+    }
+
+    if (Want 31) {
+    # 31. (0.333.0) At its budget a run that still works on a busy PC gets half of it again, once. The looping cmd is the
+    #     work, the ping the idle run. 2026-12-28: 11 runs were stopped at their budget, 22 % of all run time that day.
+    $env:RUN_REGISTER_DIR = Join-Path $work 'reg31'; New-Item -ItemType Directory -Path $env:RUN_REGISTER_DIR -Force | Out-Null
+    $loop = 'for /l %i in (1,0,2) do @rem'
+    Set-Cpu 95
+    $w = Start-Wrapper 'xWork' @('-Job', 'xWork', '-BudgetMinutes', '0.2', '-Run', (Q $loop))
+    $script:newEnd = $null
+    $null = Wait-For -seconds 60 -cond {
+        if ($w.P.HasExited) { return $true }
+        if ((Text $w) -notmatch 'BUDGET EXTENDED') { return $false }
+        foreach ($f in @(Get-ChildItem -LiteralPath $env:RUN_REGISTER_DIR -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+            try { $j = Get-Content -LiteralPath $f.FullName -Raw -ErrorAction Stop | ConvertFrom-Json } catch { continue }
+            if ($j) { $script:newEnd = [math]::Round((([datetime]$j.budget_end) - ([datetime]$j.started)).TotalSeconds) }
+        }
+        return ($script:newEnd -ge 17)
+    }
+    $r = Finish $w
+    # The loop needs a twentieth of one core: on a PC so busy that it got less, no extra time is right, and nothing is tested.
+    $cpu = -1; if ($r.Text -notmatch 'BUDGET EXTENDED' -or -not $script:newEnd) { $cpu = Get-HostCpu }
+    if ($cpu -ge 90) {
+        Skip-Starved 'a working run on a busy PC gets half its budget again, once' $cpu $r.Text
+        Skip-Starved 'its new end is in its entry' $cpu 'see above'
+    } else {
+        Check 'a working run on a busy PC gets half its budget again, once' ($r.Code -eq 124 -and @([regex]::Matches($r.Text, 'BUDGET EXTENDED')).Count -eq 1 -and $r.Text -match 'by 0\.1 min, once' -and $r.Text -match 'BUDGET STOP .* after 0\.3 min; .*averaged 95 % CPU; 0\.1 min of that') "code $($r.Code): $($r.Text)"
+        Check 'its new end is in its entry' ($script:newEnd -ge 17) "seconds from start to budget end: $($script:newEnd)"
+    }
+    $row = @(Get-Rows | Where-Object { $_[4] -eq 'xWork' })
+    if ($cpu -ge 90) { Skip-Starved 'its history line has the load and the extra minutes' $cpu 'see above' }
+    else { Check 'its history line has the load and the extra minutes' ($row.Count -eq 1 -and $row[0].Count -eq 14 -and $row[0][12] -eq '95' -and $row[0][13] -eq '0.1') "$($row[0] -join '|')" }
+    $idle = Start-Wrapper 'xIdle' @('-Job', 'xIdle', '-MostlyWaits', '-BudgetMinutes', '0.2', '-Run', (Q 'ping -n 60 127.0.0.1 >nul'))
+    $hard = Start-Wrapper 'xHard' @('-Job', 'xHard', '-MostlyWaits', '-HardBudget', '-BudgetMinutes', '0.2', '-Run', (Q $loop))
+    ('powershell -NoProfile -ExecutionPolicy Bypass -File "{0}" -Job xInner -BudgetMinutes 0.1 -Run "for /l %%i in (1,0,2) do @rem"' -f $script) | Set-Content -LiteralPath (Join-Path $work 'nest31.cmd') -Encoding ASCII
+    $nest = Start-Wrapper 'xOuter' @('-Job', 'xOuter', '-RunFile', (Q (Join-Path $work 'nest31.cmd')))
+    $ri = Finish $idle; $rh = Finish $hard; $rn = Finish $nest
+    Check 'an idle run, a hard budget and a nested run get none' ($ri.Code -eq 124 -and $rh.Code -eq 124 -and $rn.Code -eq 124 -and ($ri.Text + $rh.Text + $rn.Text) -notmatch 'EXTENDED' -and $rh.Text -match 'hard budget' -and $ri.Text -match 'BUDGET STOP .*; no extra time: its processor time in the last \d+ s was [\d.]+ s') "idle: $($ri.Text) hard: $($rh.Text) nested: $($rn.Text)"
+    Set-Cpu 70
+    $r = Finish (Start-Wrapper 'xCalm' @('-Job', 'xCalm', '-BudgetMinutes', '0.1', '-Run', (Q $loop)))
+    Check 'on a calmer PC a working run gets none' ($r.Code -eq 124 -and $r.Text -notmatch 'EXTENDED' -and $r.Text -match 'averaged 70 %') $r.Text
+    Set-Cpu 10
+    $env:RUN_REGISTER_DIR = $mainDir
+    }
+
+    if (Want 34) {
+    # 34. (0.341.0) The probable start: the function is taken from the script and fed made-up entries, then one real wait shows its line.
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$null)
+    $ShortLanePlaces = 2; $ShortLaneMinutes = 3
+    . ([scriptblock]::Create($ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-ProbableStart' }, $true).Extent.Text))
+    $t0 = [datetime]'2026-12-29T12:00:00'; $script:nextPid = 0
+    # A run: state, minutes it queued before noon, kind (h heavy, s short lane, p may pass, w mostly waits, c waits for the CPU), estimate, budget; for a running one both count from noon.
+    function E([string]$state, [int]$ago, [string]$kind, $expect, $budget) {
+        $script:nextPid++
+        $e = [pscustomobject]@{ state = $state; pid = $script:nextPid; queued = $t0.AddMinutes(-$ago).ToString('o'); heavy = $kind.Contains('h'); short_lane = $kind.Contains('s'); may_pass = $kind.Contains('p')
+            mostly_waits = $kind.Contains('w'); calm_wait = $kind.Contains('c'); expect_minutes = $expect; budget_minutes = $budget; expected_end = $null; budget_end = $null }
+        if ($state -eq 'running') { if ($null -ne $expect) { $e.expected_end = $t0.AddMinutes($expect).ToString('o') }; if ($null -ne $budget) { $e.budget_end = $t0.AddMinutes($budget).ToString('o') } }
+        return $e
+    }
+    function Starts($others, $mine) { return (@(Get-ProbableStart $others $mine $t0 | ForEach-Object { if ($null -eq $_) { '-' } else { [string][int]($_ - $t0).TotalMinutes } }) -join ' ') }
+    $me1 = E 'waiting' 0 '' 5 8
+    foreach ($c in @(
+        @('a light run behind a heavy one', '10 20', @((E 'running' 9 'h' 10 20)), $me1),
+        @('a heavy run behind two light ones takes the later end', '7 9', @((E 'running' 9 '' 7 9), (E 'running' 9 '' 3 9)), (E 'waiting' 0 'h' 5 8)),
+        @('the runs queued ahead add up', '14 28', @((E 'running' 9 'h' 10 20), (E 'waiting' 5 'h' 4 8)), $me1),
+        @('light runs queued ahead go together', '10 20', @((E 'running' 9 'h' 10 20), (E 'waiting' 5 '' 4 8)), $me1),
+        @('a run queued later does not count', '10 20', @((E 'running' 9 'h' 10 20), (E 'waiting' -1 'h' 4 8)), $me1),
+        @('past its estimate a run counts to its budget', '20 20', @((E 'running' 9 'h' -2 20)), $me1),
+        @('no budget and no estimate: unknown', '- -', @((E 'running' 9 'h' $null $null)), $me1),
+        @('no budget: by the estimates only', '10 -', @((E 'running' 9 'h' 10 $null)), $me1),
+        @('the lane is full: when the first of two ends', '1 2', @((E 'running' 9 'h' 10 20), (E 'running' 3 's' 2 3), (E 'running' 3 's' 1 2)), (E 'waiting' 0 's' 1 3)),
+        @('a run that may pass takes the lane', '1 2', @((E 'running' 9 'h' 10 20), (E 'running' 3 's' 2 3), (E 'running' 3 's' 1 2)), (E 'waiting' 0 'p' 2 8)),
+        @('a heavy one that may pass waits for the heavy one there', '2 3', @((E 'running' 9 'h' 10 20), (E 'running' 3 'hs' 2 3)), (E 'waiting' 0 'hp' 2 8)),
+        @('a mostly waiting run holds nobody', '0 0', @((E 'running' 9 'w' 10 20)), (E 'waiting' 0 'h' 5 8)),
+        @('a heavy passer ahead holds a light run until it starts', '3 9', @((E 'running' 9 '' 8 12), (E 'running' 3 'hs' 3 9), (E 'waiting' 5 'hp' 3 8)), $me1),
+        @('past its estimate a passer leaves the lane to a short run', '2 2', @((E 'running' 9 'h' 30 40), (E 'running' 3 's' 2 20), (E 'running' 3 's' 2 20)), (E 'waiting' 0 's' 1 2)),
+        @('two heavy passers want one place between them', '2 3', @((E 'running' 9 'h' 30 40), (E 'running' 3 's' 2 3), (E 'running' 3 'hs' 3 20), (E 'waiting' 5 'hp' 2 8)), (E 'waiting' 0 'p' 2 8)),
+        @('an estimate over the budget does not count', '10 10', @((E 'running' 9 'h' 30 10)), $me1),
+        @('a heavy one that waits for the CPU holds no light run', '0 0', @((E 'waiting' 5 'hc' 10 20)), $me1))) {
+        $got = Starts $c[2] $c[3]
+        Check $c[0] ($got -eq $c[1]) "minutes after noon, by estimate and budget: $got, expected $($c[1])"
+    }
+    $a = Start-Wrapper 'psBig' @('-Job', 'psBig', '-Heavy', '-BudgetMinutes', '30', '-ExpectMinutes', '10', '-Run', (Q (Hold 'psBig')))
+    $okA = Wait-Running 'psBig'
+    $r = Finish (Start-Wrapper 'psWait' @('-Job', 'psWait', '-BudgetMinutes', '8', '-MaxWaitMinutes', '0.05', '-Run', (Q 'exit 0')))
+    Release 'psBig'; $null = Finish $a
+    Check 'a waiting run says its probable start' ($okA -and $r.Text -match 'WAITING .*/psBig .*; probable start \d\d:\d\d, or \d\d:\d\d if each run ahead uses its whole budget') $r.Text
+    # The holder is dead by now, so this entry is made up: a heavy run ahead that waits for the CPU before it takes the lane.
+    $f = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Format-ProbableStart' }, $true).Extent.Text
+    . ([scriptblock]::Create($f))
+    $w = E 'waiting' 5 'hp' 3 8; $w | Add-Member lane_wait $true
+    $line = Format-ProbableStart @((E 'running' 9 '' 8 12), $w) $me1
+    Check 'the line names a wait for a calmer CPU ahead' ($line -like '*, later if a run ahead still waits for a calmer CPU then') $line
+    Check 'and so does one that gives up' ($r.Code -eq 75 -and $r.Text -match 'GAVE UP .*did not run; probable start \d\d:\d\d.*-Ticket') $r.Text
+    }
+
     Check 'no entry left at the end' ((Entries) -eq 0) "$(Entries) entries left"
+    if (Want 29) {
+    # 29. (0.331.0) The -NormalPriority pass reads each member once, not at every pass, and judges an ID again after it left
+    #     the run. The function is taken from the script and fed made-up members; the process is this test's own.
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$null)
+    $fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-NormalPriority' }, $true).Extent.Text
+    ('Add-Type -TypeDefinition "public static class RunRegisterJob { public static int[] Ids; public static int[] Members(System.IntPtr j) { return Ids; } }"' + "`r`n" +
+     '$script:runJob = [IntPtr]::Zero; $script:reads = 0; $script:said = 0; $script:asked = @()' + "`r`n" +
+     'function Say($t) { $script:said++ }' + "`r`n" +
+     'function Get-Process { param($Id, $ErrorAction) $script:reads++; $script:asked += ($Id -join "+"); foreach ($i in $Id) { [pscustomobject]@{ Id = $i; ProcessName = "postgres"; PriorityClass = "BelowNormal" } } }' + "`r`n" +
+     $fn + "`r`n" + '$seen = @{}' + "`r`n" +
+     'foreach ($step in @(@(7), @(7), @(7), @(7, 8), @(7, 8), @(8), @(7, 8), @())) { [RunRegisterJob]::Ids = [int[]]$step; Set-NormalPriority @("postgres") $seen }' + "`r`n" +
+     'Write-Output "reads $script:reads said $script:said asked $($script:asked -join ",")"') | Set-Content -LiteralPath (Join-Path $work 'npunit.ps1') -Encoding ASCII
+    $u = [string](& $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $work 'npunit.ps1') 2>&1)
+    Check '-NormalPriority reads a member only until it is judged' ($u -match '^reads 3 ') $u
+    Check '-NormalPriority judges a late member, and an ID that came back' ($u -match ' said 3 asked 7,8,7$') $u
+    }
     $reachedEnd = $true
 } finally {
     if ($mainDir) { $env:RUN_REGISTER_DIR = $mainDir }   # cases 27 and 28 point it at folders inside this one
     foreach ($bp in $script:burners) { Stop-Process -Id $bp.Id -Force -ErrorAction SilentlyContinue }
-    foreach ($j in 'lightA', 'lightC', 'heavyX', 'heavyY', 'heavyE', 'heavyF', 'budget', 'hard', 'spare', 'inner', 'prio', 'heavyG', 'shortH', 'heavyK', 'place', 'heavyL', 'waits', 'hHeavy', 'hKill') { Release $j }   # never leave a run holding
+    foreach ($j in 'passH', 'passE', 'passA', 'passB', 'passC', 'lightA', 'lightC', 'heavyX', 'heavyY', 'heavyE', 'heavyF', 'budget', 'hard', 'spare', 'inner', 'prio', 'heavyG', 'shortH', 'heavyK', 'place', 'heavyL', 'waits', 'hHeavy', 'hKill', 'cpuA', 'cpuB', 'cpuL', 'cpuL2', 'cpuL3', 'cpuQ', 'psBig') { Release $j }   # never leave a run holding
     Stop-FakeServers
     Get-TestPings | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }   # case 24's ping, if it escaped; case 26's, on an error path
     Get-FakeDb | Stop-Process -Force -ErrorAction SilentlyContinue   # case 16's server, on an error path
     Start-Sleep -Seconds 2
     Remove-Item -LiteralPath $env:RUN_REGISTER_DIR -Recurse -Force -ErrorAction SilentlyContinue
     if ($savedParent) { $env:RUN_REGISTER_PARENT = $savedParent }
+    Remove-Item Env:RUN_REGISTER_TEST_CPU -ErrorAction SilentlyContinue
 }
 
 $passed = @($results | Where-Object { $_ }).Count
@@ -765,7 +1044,7 @@ else { Write-Output ("{0}/{1} passed" -f $passed, $total) }
 # A suite that stopped early is not a pass: every case must have run. (0.239.0) With -Case too: an error inside a case
 # ended the suite with "0/0 passed" and exit 0.
 if (-not $reachedEnd) { Write-Output 'FAIL [suite] an error stopped the suite before its last check'; exit 1 }
-$expected = 82
+$expected = 142
 if ($cases.Count -eq 0 -and $total -ne $expected) { Write-Output ("FAIL [suite] {0} of {1} checks were reached" -f $total, $expected); exit 1 }
 if ($passed -ne $results.Count) { exit 1 }
 if ($script:notRun -gt 0) { exit 2 }

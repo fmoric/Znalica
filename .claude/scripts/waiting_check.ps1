@@ -1,4 +1,5 @@
-# Waiting check - a turn-end hook (Claude Code Stop, Copilot CLI agentStop) that refuses to let a turn end on a bare WAITING: line.
+# Waiting check - a turn-end hook (Claude Code Stop, Copilot CLI agentStop) that refuses to let a turn end on a bare WAITING: line
+# and, on Claude Code, on a question in plain text or after a long test run outside the run register (0.339.0).
 #
 # Why: the work_while_waiting rule says a turn that ends waiting on a job or a peer session ends with a marked
 # WAITING: line, and that the line says what runs beside the wait (`beside it: <what you started>`) or why nothing
@@ -14,6 +15,13 @@
 # 0.214.0: a main session's line that passes that test but ends `idle by choice:` on a clock time after `at` or
 # `until`, 30 minutes to 12 hours ahead, is blocked once per time per session (see the far-time branch below).
 # 0.265.0: so is a main session's line whose `started` or `since` time is 3 minutes to 6 hours ahead of the clock.
+# 0.339.0, Claude Code only, from the turn's own part of the transcript (Get-TurnFacts):
+#   - a main session's turn that ends on an offer (`Shall I ...?`, `Do you want me to ...?`) and called no AskUserQuestion is
+#     blocked: write_for_the_reader obligation 6. In 4,457 saved turns of 22 to 29 December 2026 44 ended that way, all real
+#     offers by one reading. Copilot CLI is left out: its autopilot answers ask_user itself, so there text is right.
+#   - a turn or a subagent's run in which a test runner was called without run_register.ps1 and says itself that it took over
+#     a minute, in a call that lasted that long, is blocked, where run_register.ps1 is delivered beside this file. A subagent is told of one run once: a second
+#     marker, `<agent_id>-run`, holds the id of the call it was told about. After the run, because nothing in a call says how long it will take.
 # Otherwise it prints nothing.
 # Subagents: nothing wakes a subagent whose turn has ended, so there ANY WAITING: line is sent back, whatever its
 # suffix, once. Field report, BE-HUB System 2026-11-12: a developer subagent ended on "WAITING: ... wake me when they
@@ -32,11 +40,9 @@
 #   - No message, a PreToolUse for another tool or without a usable `agent_id`, unreadable or malformed input, any
 #     error -> nothing (the turn or the hand-back goes on as before).
 # ALWAYS exits 0. A Stop hook that fails is non-blocking on Claude Code and is skipped on Copilot CLI, so failing
-# open costs nothing. The Stop and SubagentStop entries in .claude/settings.json are a bash command that starts
-# PowerShell only when the message contains WAITING: (skills/deliver-packet/waiting-check.md). Copilot CLI runs those
-# entries in PowerShell, where they fail to parse and are skipped. The PreToolUse entry is in the guards' form instead,
-# because a failing tool hook denies the call on Copilot: it parses in both shells and does nothing where
-# CLAUDE_PROJECT_DIR is unset.
+# open costs nothing. The three entries in .claude/settings.json (Stop, SubagentStop, PreToolUse) share the guards'
+# two-shell command and set "shell": "powershell" (0.329.0, skills/deliver-packet/waiting-check.md), so no Git Bash is
+# started. They do nothing where CLAUDE_PROJECT_DIR is unset, off Windows, and under Copilot CLI, which runs them too.
 # Copilot CLI (0.288.0; .github/hooks/waiting-check.json; payloads probed 2026-12-22 on 1.0.129) has its own entries:
 #   - agentStop, for the main session: sessionId, stop_hook_active and transcriptPath, no message field. The message is
 #     the last turn's text in that events.jsonl. It fires for a subagent too, marked by parentAgentId: nothing then.
@@ -74,6 +80,145 @@ function Get-CopilotLastMessage([string]$Path) {
         if ($e.type -eq 'assistant.message' -and $e.data.content) { $parts = @([string]$e.data.content) + $parts }
     }
     return ($parts -join "`n")
+}
+
+$RegisterFile = Join-Path $PSScriptRoot 'run_register.ps1'     # delivered beside this file where the run_register option is on
+
+function New-Pattern([string]$Text, [string]$Options = 'None') {
+    # Every pattern below runs on text of any length, so each has a time limit; one that is hit ends the check, never the turn.
+    return (New-Object System.Text.RegularExpressions.Regex($Text, [System.Text.RegularExpressions.RegexOptions]$Options, [timespan]::FromSeconds(1)))
+}
+# A test runner where a command starts; heredoc bodies and quoted text are taken out first, but for a quoted path of the runner itself.
+# It misses what it cannot see: a runner in a variable, inside bash -c, a script or a Makefile.
+$Heredoc = New-Pattern '(?s)<<-?[ \t]*([''"]?)(\w+)\1.*?\n[ \t]*\2(?=\s|$)'
+$QuotedRunner = New-Pattern '(["''])([\w./\\:~$-]{0,300}(?:python[\d.]*|pytest)(?:\.exe)?)\1' 'IgnoreCase'
+$Quoted = New-Pattern '''[^'']*''|"[^"]*"'
+$TestRunner = New-Pattern ('(?:^|[;&|({]|\b(?:do|then)[ \t])[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*(?:(?:time|nohup|timeout[ \t]+(?:-\S+[ \t]+)*\d+\w?)[ \t]+)*' +
+    '(?:(?:uv|poetry|pipenv)[ \t]+run[ \t]+(?:--?\w[\w-]*(?:=\S+)?[ \t]+(?:(?!-|\S{0,300}(?:pytest|python))\S+[ \t]+)?)*)?' +
+    '(?:[\w./\\:~$-]{0,300}python[\d.]*(?:\.exe)?[ \t]+(?:-(?!m\b)\w+[ \t]+(?:(?!-)\S+[ \t]+)?)*-m[ \t]+)?' +
+    '(?:(?:[\w./\\:~$-]{0,300}[\\/])?pytest(?:\.exe)?|unittest|dotnet[ \t]+test|(?:(?:npx|yarn|pnpm)[ \t]+(?:(?:exec|run)[ \t]+)?)?(?:jest|vitest)|(?:npm|yarn|pnpm)[ \t]+(?:run[ \t]+)?test|cargo[ \t]+test|go[ \t]+test)(?![\w.-])') 'IgnoreCase, Multiline'
+# What each runner says it took. The first group is seconds; the dotnet one has hours, minutes and seconds.
+$TimeSaid = @(
+    (New-Pattern '\b(?:passed|failed|errors?|skipped|deselected|warnings?|xfailed|xpassed)\b[^\r\n]{0,40}? in (\d+(?:\.\d+)?)s\b'),     # pytest
+    (New-Pattern '^Ran \d+ tests? in (\d+(?:\.\d+)?)s\b' 'Multiline'),                      # unittest
+    (New-Pattern '^[ \t]*(?:Time:|Duration)[ \t]+(\d+(?:\.\d+)?)[ \t]*s\b' 'Multiline'),    # jest, vitest
+    (New-Pattern '^test result: [^\r\n]{0,200}finished in (\d+(?:\.\d+)?)s\b' 'Multiline'), # cargo test
+    (New-Pattern '^(?:ok|FAIL)[ \t]+\S+[ \t]+(\d+(?:\.\d+)?)s\b' 'Multiline'),              # go test
+    (New-Pattern '\bduration: (\d+(?:\.\d+)?)s\b'))                                         # dotnet test, the newer summary
+$TimeSaidDotnet = New-Pattern '\bDuration: (?=\d)(?:(\d+) h ?)?(?:(\d+) m(?!s) ?)?(?:(\d+) s\b)?'
+
+function Test-DirectRun([string]$Command) {
+    if ($Command -match 'run_register\.ps1') { return $false }
+    return $TestRunner.IsMatch($Quoted.Replace($QuotedRunner.Replace($Heredoc.Replace($Command, ' '), '$2'), 'Q'))
+}
+
+function Get-TestSeconds([string]$Output) {
+    # What the runner says it took, in seconds, all its summary lines added; 0 when it says nothing.
+    if ($Output.Length -gt 200000) { $Output = $Output.Substring($Output.Length - 200000) }
+    $s = 0.0
+    foreach ($p in $TimeSaid) { foreach ($m in $p.Matches($Output)) { $s += [double]::Parse($m.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture) } }
+    foreach ($m in $TimeSaidDotnet.Matches($Output)) { $s += 3600 * [int]('0' + $m.Groups[1].Value) + 60 * [int]('0' + $m.Groups[2].Value) + [int]('0' + $m.Groups[3].Value) }
+    return $s
+}
+
+function Get-TurnFacts([string]$Path, [bool]$Sub) {
+    # From the end of a Claude Code transcript: did this turn call AskUserQuestion, and which direct test run took over a minute.
+    # A main session's turn is every line up to an earlier promptId. A subagent's transcript is read whole: its promptId is the parent session's and
+    # changes while it runs; an old run is not named twice, since the caller keeps the id of the last one. The latest run counts. Only the last 4 MB are
+    # read: Whole says whether they reach the turn's start, since a question asked before them would not be seen. The file may lag, so
+    # a run at the very end can be missed. A run's time is never more than its call took, so an old log in the output or runs side by side add nothing.
+    $f = @{ Whole = $false; Asked = $false; Run = ''; Seconds = 0; Id = '' }
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $f }
+    $fs = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]'ReadWrite, Delete')
+    try {
+        $from = [Math]::Max([long]0, $fs.Length - 4MB)
+        [void]$fs.Seek($from, [System.IO.SeekOrigin]::Begin)
+        $lines = (New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8)).ReadToEnd() -split "`r?`n"
+    } finally { $fs.Dispose() }
+    $first = if ($from -gt 0) { 1 } else { 0 }
+    $prompt = ''; $results = @{}
+    for ($i = $lines.Count - 1; $i -ge $first; $i--) {
+        $l = $lines[$i]
+        if (-not $Sub -and $l -match '"promptId":"([^"]+)"') {
+            if (-not $prompt) { $prompt = $Matches[1] } elseif ($Matches[1] -ne $prompt) { $f.Whole = $true; break }
+        }
+        # Cheap tests first: only a line that can matter is parsed.
+        $isResult = $l.Contains('"tool_result"') -and $l -match '\d ?s\b|\d [hm]\b'
+        $isCall = $l.Contains('"tool_use"') -and ($l.Contains('"AskUserQuestion"') -or $l -match 'pytest|unittest|jest|vitest|\btest\b')
+        if (-not $isResult -and -not $isCall) { continue }
+        try { $e = $l | ConvertFrom-Json } catch { continue }
+        if ($e.isSidechain -and -not $Sub) { continue }
+        foreach ($b in @($e.message.content)) {
+            if ($b.type -eq 'tool_result') {
+                $t = if ($b.content -is [string]) { $b.content } else { (@($b.content | ForEach-Object { $_.text }) -join "`n") }
+                $results[[string]$b.tool_use_id] = @{ Text = $t; At = $e.timestamp }
+            } elseif ($b.type -eq 'tool_use') {
+                if ($b.name -eq 'AskUserQuestion') { $f.Asked = $true; continue }
+                if ($b.name -ne 'Bash' -and $b.name -ne 'PowerShell') { continue }
+                $c = [string]$b.input.command; $r = $results[[string]$b.id]
+                if (-not $r -or -not (Test-DirectRun $c)) { continue }
+                $sec = Get-TestSeconds $r.Text
+                if ($sec -gt 60 -and $r.At -and $e.timestamp) { $sec = [Math]::Min($sec, ([datetime]$r.At - [datetime]$e.timestamp).TotalSeconds) }
+                if ($sec -gt 60 -and -not $f.Run) {
+                    $c = ($c -replace '\s+', ' ').Trim(); if ($c.Length -gt 160) { $c = $c.Substring(0, 160) + '...' }
+                    $f.Seconds = [int]$sec; $f.Run = $c; $f.Id = [string]$b.id
+                }
+            }
+        }
+    }
+    if ($prompt -and $from -eq 0) { $f.Whole = $true }
+    return $f
+}
+
+function Test-EndsOnOffer([string]$Message) {
+    # The last line that is not empty, outside code fences and quotes, ends on an offer put as a question. What should I ...? asks for
+    # something else, and a question inside quotation marks is somebody's words. What would you like (me) to ...? counts too (0.351.0).
+    $last = ''; $inFence = $false
+    foreach ($line in ($Message -split "`r?`n")) {
+        if ($line -match '^\s*(```|~~~)') { $inFence = -not $inFence; continue }
+        if ($inFence -or $line -match '^\s*>' -or -not $line.Trim()) { continue }
+        $last = $line
+    }
+    if ($last.Length -gt 500) { $last = $last.Substring($last.Length - 500) }     # an offer is short, and the pattern is slow on a long line
+    if ($last -match '(?i)\bwhat would you like (?:me )?to\b[^?]*\?(?:\s*\([^)]{1,40}\))?[\s*_`)]*$') { return $true }
+    if ($last -notmatch '(?i)(\b(?:what|which|how|where|when|why|who)(?:\s+\w+){0,2}\s+)?\b(?:shall I|should I|(?:do you )?want me to|would you like me to)\b[^?]*\?(?:\s*\([^)]{1,40}\))?[\s*_`)]*$') { return $false }
+    return -not $Matches[1]
+}
+
+function Get-TurnEndReason($Payload, [string]$Message, [bool]$Subagent, [string]$AgentId) {
+    # 0.339.0: the two checks that read the turn's transcript; '' when neither has anything to say.
+    try {
+        $offer = -not $Subagent -and (Test-EndsOnOffer $Message)
+        $register = Test-Path -LiteralPath $RegisterFile
+        if (-not $offer -and -not $register) { return '' }
+        $path = [string]$Payload.transcript_path
+        if ($Subagent) {
+            $path = [string]$Payload.agent_transcript_path     # SubagentStop has it; a hand-back does not: beside the session's own
+            if (-not $path -and $Payload.transcript_path) { $path = Join-Path (([string]$Payload.transcript_path) -replace '\.jsonl$', '') ('subagents\agent-' + $AgentId + '.jsonl') }
+        }
+        $f = Get-TurnFacts $path $Subagent
+        $run = $register -and $f.Run
+        if ($run -and $Subagent) {
+            # Each run is named once: a hand-back is followed by a SubagentStop, and stop_hook_active does not cover both. The marker holds the call's id.
+            $told = Join-Path (Join-Path ([System.IO.Path]::GetTempPath()) 'waiting_check') ($AgentId + '-run')
+            if ((Test-Path -LiteralPath $told) -and ([System.IO.File]::ReadAllText($told)).Trim() -eq $f.Id) { return '' }
+            New-Item -ItemType Directory -Force -Path (Split-Path $told) | Out-Null
+            [System.IO.File]::WriteAllText($told, $f.Id)
+        }
+        $r = @()
+        if ($offer -and $f.Whole -and -not $f.Asked) {
+            $r += 'Your turn ends on a question to the user in plain text (write_for_the_reader obligation 6). Ask it now with the question ' +
+                'tool (AskUserQuestion): the offer first and recommended, "not now" second (for an open question, the likely answers), each with its cost, and the question complete in ' +
+                'itself. Do not repeat your report. If you have no question tool, or the user said they want questions as text, or a rule or skill has you ask this openly (nothing is pending, a note, a first question about the problem), end the turn as it is.'
+        }
+        if ($run) {
+            $r += ('A test run went outside the run register and took {0} s in all by its own output: {1}. Its result stands; do not run it again. ' -f $f.Seconds, $f.Run) +
+                'From now on start a run that can take over a minute through run_register.ps1 (the work-while-waiting skill has the command), so that other ' +
+                'sessions on this PC see it and wait their turn. ' + $(if ($Subagent) { 'Hand in your report again, whole, with one line added that names this run and its time.' }
+                else { 'Add one line to the user that names this run and its time, and do not repeat your report.' })
+        }
+        return ($r -join ' ')
+    } catch { return '' }     # the checks after this one still run
 }
 
 function Invoke-WaitingCheck([string]$Text) {
@@ -148,6 +293,15 @@ function Invoke-WaitingCheck([string]$Text) {
                 # a report with no WAITING: line ends the run: its once-marker goes with it
                 Remove-Item -LiteralPath (Join-Path (Join-Path ([System.IO.Path]::GetTempPath()) 'waiting_check') $agentId) -Force -ErrorAction SilentlyContinue
             }
+            if ($copilot) { $more = '' }
+            elseif ($subagent) {
+                $id = [string]$payload.agent_id; $more = ''
+                if ($id -match '^[A-Za-z0-9_-]{1,64}$') { $more = Get-TurnEndReason $payload $message $true $id }
+                if ($more -and $handback) {
+                    return (@{ hookSpecificOutput = @{ hookEventName = 'PreToolUse'; permissionDecision = 'deny'; permissionDecisionReason = $more } } | ConvertTo-Json -Compress)
+                }
+            } else { $more = Get-TurnEndReason $payload $message $false '' }
+            if ($more) { return (@{ decision = 'block'; reason = $more } | ConvertTo-Json -Compress) }
             if ($subagent) { return '' }
             $session = if ($copilot) { [string]$payload.sessionId } else { [string]$payload.session_id }
             if ($session -notmatch '^[A-Za-z0-9_-]{1,64}$') { return '' }

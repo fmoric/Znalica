@@ -106,3 +106,11 @@ These sentences were in the always-loaded rule until 0.215.1. They moved here ve
 
 since other sessions and the user run on the
   same machine
+
+## The yes for a long or full-suite run (added 0.355.0)
+
+BE-HUB System, 2026-12-30, found with a solver: *"do not ask permission to check it"* clashed with the yes before a
+long or heavy job (`work_while_waiting`) and before a full test suite (the developer packet's `AGENTS.md`). That project's session reported its user's answer: the yes is an exception. The rule now names
+it beside the outward-facing clause; those two still say when it is due, so a quick suite in a packet without that gate needs none.
+- **Require:** an ordinary check of requested work runs without a question.
+- **Forbid:** a full suite or a run past about 30 minutes started because the work itself was asked for.

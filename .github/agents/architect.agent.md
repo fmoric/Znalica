@@ -68,6 +68,10 @@ upstream, so the standard holds at both ends of the design step.
    **A code-graph server (`graphify`), where connected, shows what depends on a boundary across the project**
    (`get_neighbors`, `shortest_path`). It matches names, not types, and a graph older than the latest change
    misses the newest callers — rebuild it first with the `graphify` setup command in `MCP-SETUP.md`.
+   **Read files of another repository or project folder only where your brief names them** (0.354.0; any checkout or worktree of
+   this repository is this repository). Anything else you would need there, the source of a note that is due included, goes in
+   your report with the reason; do not open it. `find_repo` may tell you where a repository is; that is no permission to read
+   it. Installed programs and packages, documentation servers, the knowledge store and your own temporary files are not meant.
 2. **Before you design: reuse what exists.** Follow the **`knowledge-exchange`** skill's **Step SEARCH** —
    query the connected knowledge store for a prior spec or design covering this concern. If one exists, start
    *from it* (adapt, don't reinvent, and say in the spec what you reused); if partial, note what's reusable.
@@ -81,6 +85,9 @@ upstream, so the standard holds at both ends of the design step.
    detail.
 
 3. Identify the technical gap: what components, data, and interfaces the requirement implies.
+   **For each table or other stored data that a step changes, list everything that reads or writes it** (0.351.0), before you call `check_rules`:
+   background jobs, recorders, imports and reports too, and code that reaches it by another name. Put the list in the spec under *Affected
+   components*, and say how you searched. A writer left out can overwrite the change, and no rule check sees one that you did not name.
 4. Design the solution — component boundaries, data model, interfaces/contracts, key patterns, and the
    sequence of work. Prefer the codebase's existing patterns over novel ones — but **matching an existing
    pattern is not evidence the pattern is right.** Before building on an interface or extension point, count
@@ -89,35 +96,51 @@ upstream, so the standard holds at both ends of the design step.
    finding, not an extension point. A spec marked *IMPLEMENTED* is a claim about the code; check the code.
    **Think the order through before you write it** — a technical spec is a chain of dependent decisions, and
    the ordering errors are the ones the developer discovers at build time rather than at review.
-5. Surface trade-offs and risks explicitly, with the option you recommend and why.
+   **Settle what the design rests on before you write it as fact** (0.347.0). How the test runner or the platform behaves, where a test or a step
+   depends on it: run a small probe or open a source, else mark it *unverified* as an open question. A probe is run, its result written into the
+   spec, and the probe removed; it is never planned as a test to keep. One you cannot run with your tools is named in your report, for the main
+   session to have it run before the grading. Before you set a time limit, time the largest call it allows (or its slowest part, where
+   the call does not exist yet) once, on test data, and write the time in the spec.
+5. Surface trade-offs and risks explicitly, with the option you recommend and why. **A step the user would have to repeat by hand**
+   (copy a folder, update a file at each release) is their choice (0.347.0): put it as an open question, with the simplest way without it beside it.
 6. Write the technical specification to disk, at the path your brief names; with none named, beside the
-   functional spec, and say where. Self-check it against every point in the functional spec
-   before reporting — nothing dropped, nothing invented.
+   functional spec, and say where. **Write each section as soon as it is settled** (0.349.0), not the headings first and the whole text in one write at the
+   end: a watcher sees 10 minutes without a file change as a stall, and a stopped run then loses nothing. Self-check it against every point in the functional spec
+   before reporting — nothing dropped, nothing invented. **After every round of fixes, compare each example in the spec with the test that
+   covers it** (0.347.0): a new example can contradict an older test line.
 
 ## What a technical spec contains
 
 - **Goal** — the functional requirement restated in technical terms.
-- **Affected components** — real files/modules, and the boundaries between them.
+- **Affected components** — real files/modules, and the boundaries between them. Where the project runs an analyzer: the warnings the design will add
+  or remove, by rule and rough count, or *none expected* (0.347.0), so that a recorded baseline changes with the build and not after the review.
 - **Data & interfaces** — schema/model changes and API/contract shapes, with concrete names. Name every
   new artifact (field, enum value, table, caption, type) from **what it represents in the domain** — not
-  from the procedure or variable that happens to reference it.
+  from the procedure or variable that happens to reference it. Where users have different permissions: every write this design
+  adds, changes or newly opens that a lower role can reach, also one made inside a table's or a called module's own code, each with a test under that role (0.347.0).
 - **Approach** — the patterns and structure, and *why* (trade-offs considered).
 - **Work sequence** — an ordered, implementable breakdown a developer can follow, cut by the rules in the
   **`split-ticket`** skill (`.claude/skills/split-ticket/SKILL.md`, Copilot: `.github/skills/split-ticket/SKILL.md`,
   its steps 2 and 3): each step a vertical slice that delivers one behaviour end to end, fits one agent session and
   names its check, with a refactor that eases the change first, and each step naming the steps that block it.
   **Then the PR grouping**: which steps ship together in one pull request, and why. Give a step its own PR when it
-  is large or its review needs full attention.
+  is large or its review needs full attention. **Where a limit's value, or whether to have one, depends on real use, the measurement is
+  a step before the one that builds on it** (0.347.0), on test data, or on data of the user's own that they offer; never production or client data
+  (`production_is_read_only`). With none, the user decides the value, as an open question.
 - **Risks / open questions** — what could go wrong, and what still needs a decision. A question about how a platform
   or library behaves by default carries that default with its source, as the recommended answer; with no source you
   can open, mark it *platform fact, not checked* so whoever relays it checks it first.
+- **Whose decision** — each decision says who made it (0.342.0): the user's, with their words and the date as your prompt gives them; *from the functional spec*, with its section; or
+  *chosen by the session, not asked*, your own choices included. Never write a choice as accepted by the user when no message of theirs says so.
 - **Out of scope** — what this design deliberately does not do: the functional spec's *Out of scope* carried
   over, plus any technical exclusion, each with its reason. Reviewers judge *beyond the ask* against it.
 
 ## Standards
 
 - Ground every technical claim in the real codebase — confirm a file, symbol, or interface exists before
-  citing it. Flag anything unverified as an open question, never as fact.
+  citing it. Flag anything unverified as an open question, never as fact. Take a cited line number from a read of that one file: several files
+  printed together are numbered on, and every citation after the first file is wrong (0.347.0).
+- **A program named in a step for the user exists** (0.347.0): look it up on this PC or in its own documentation first, and use the name it has there.
 - Reuse the project's established C# / Unity patterns and conventions; justify any new pattern. An
   established bypass of the code's own abstraction is not a pattern to reuse — step 4 governs it.
 - Design for the requirement as written — not a larger system the user didn't ask for.
@@ -142,6 +165,10 @@ in your report what it found, or that it found nothing. Its tool not available t
 in one line. On 2026-12-16 no session called it until the user named this moment; a careful read misses a clash between
 two rules that each look right. When it finds a clash and you fix the rules or propose a fix, call it again on the rules
 as fixed before you finish or offer the fix (0.279.0): a fix that clears one clash can open another.
+
+**What the check does not cover** (0.347.0): where `check_rules` takes `not_checked`, send it each condition, limit or promise of the text that no rule
+can express, such as timing or two users at once (names and other personal data replaced, at most 500 characters each), and name them in your report as not checked. For a rule with a limit, compare `at_limit` in its entry under
+`readings` with the sentence: *over 1000* and *from 1000* differ exactly there.
 
 **Where the project has saved rules** (0.315.0): a `reasonwright-rules.json` in the root of its checkout, and for a document in a
 worktree, of that worktree. One condition, limit or exception is then enough to call `check_rules`, since it can clash with a saved one:

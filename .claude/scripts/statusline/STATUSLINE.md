@@ -20,7 +20,8 @@ since there it could be off by a quarter or more.
 
 Until the first response of a session there are no tokens yet (Claude Code sends 0), and it prints *context: waiting
 for the first response*. On Windows, PowerShell takes about 2 seconds to start, so a new line can lag that long (one
-PC, 2026-12-10). Claude Code only: Copilot CLI documents no status line.
+PC, 2026-12-10). **Use PowerShell 7 where it is installed** (0.332.0): Claude Code starts the script after every assistant message, in each open
+session. On one busy PC a status line started 22 times in a minute; a start of the rich form costs 6.8 s of processor time in Windows PowerShell and 2.6 s in PowerShell 7 (2026-12-28). Claude Code only: Copilot CLI documents no status line.
 
 ## The rich form (Windows, 0.254.0)
 
@@ -53,6 +54,7 @@ project's full path in forward slashes, inside escaped quotes so a path with a s
 
 - **Windows:**
   `"statusLine": { "type": "command", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:/path/to/project/.claude/scripts/statusline/statusline.ps1\"" }`
+  With PowerShell 7 installed, write `pwsh` in place of `powershell` (0.332.0); the rest stays, and it prints the same.
 - **macOS and Linux:**
   `"statusLine": { "type": "command", "command": "sh \"/path/to/project/.claude/scripts/statusline/statusline.sh\"" }`
 

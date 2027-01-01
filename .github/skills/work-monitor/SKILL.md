@@ -34,6 +34,12 @@ you did not read is never *nothing found*, and a count is good news only with wh
   before `git worktree remove`), and a log written in one go at the end has no span either. Report it as *not
   measurable from the file* (*likely a copy* when its end is before its start), with the run's length from the
   agent's report where one says it, and never print a negative or zero length.
+- **Read all files with one PowerShell command** (0.349.0), never a Git Bash loop that starts `stat` and `tail` per file (about 90 files passed its 90 s limit). It
+  prints each file's creation time, minutes to the last write, name, first and last line; a start time on the first line still wins. An error above a
+  row: that file was locked, not empty:
+  ```powershell
+  Get-ChildItem -LiteralPath '<folder>' -Recurse -File | Where-Object { $_.LastWriteTime -ge [datetime]'<window start>' } | Sort-Object CreationTime | ForEach-Object { '{0:MM-dd HH:mm} | {1:N1} min | {2} | {3} | {4}' -f $_.CreationTime, ($_.LastWriteTime - $_.CreationTime).TotalMinutes, $_.Name, (Get-Content -LiteralPath $_.FullName -TotalCount 1), (Get-Content -LiteralPath $_.FullName -Tail 1) }
+  ```
 - **Compare it with its own budget, from `docs/process/PR_GATES_PRECHECK.md`.**
   - A **pre-check** gets the budget `docs/process/PR_GATES_PRECHECK.md` → *Its budget* sets.
   - A **gate run** gets its measured time and half again, or the budget the gate file states. A gate run not yet
@@ -41,6 +47,7 @@ you did not read is never *nothing found*, and a count is good news only with wh
   - Where the file does not say which kind of run it was, say *kind unknown* and give its length against both.
   - Name each budget's source. The one hour in `AGENTS.md` → *When a subagent that writes goes quiet* is a whole
     task's budget, not a test run's: don't use it here.
+- A run with a `BUDGET EXTENDED` line (0.333.0) is over budget only past the time that line names; report it as *extra time used*.
 - Report, for example: *"runs: 7 files read in `<folder>`; 2 over budget — `<file>`: 14 min, pre-check, <N>-min
   budget"*.
 
@@ -97,7 +104,8 @@ you did not read is never *nothing found*, and a count is good news only with wh
 - Never read session transcripts for spend. Their format is internal to each tool and changes between versions.
 
 **Repeated rework.**
-- **Commits.** Run `git log --oneline --name-only <since-commit>..HEAD`, or `--since=<date>` for a date window.
+- **Commits.** Run `git log --oneline --name-only <since-commit>..HEAD`, or `--since="<date> 00:00"` for a date window
+  (a date alone means that day at the current time, so git leaves out that morning's commits; 0.334.0).
   Count reverts, commits that fix a commit from the same window, and files touched by more than three commits.
   Name the commits.
 - **The open pull request,** when `gh` is installed and signed in: `gh pr view --json reviews,commits`. Count

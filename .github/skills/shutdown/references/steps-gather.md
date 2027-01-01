@@ -232,6 +232,15 @@ is the one this step misses, and appending a second copy of an existing item is 
 damage. A near-duplicate belongs as a sub-bullet on the existing item — which is an **edit**, so it goes to
 Step 3 for confirmation like everything else.
 
+**Where `mcp__plugin_recallwright_recallwright__check_todo` is listed** (through tool search too; 0.340.0), call it once per candidate that the searches above did
+not find, with the candidate's title and first sentence as `text`, in the project's own terms (the names of the script, page or step it is about). It only reads, and
+names the open items that read alike.
+- **Read each one named, in the default branch's copy** (`git show`, as above): the tool reads the list in the project folder, and an item may be closed there by now.
+  No `<default>` → in the copy Step 4 starts from; no git → the file on disk. Open there, in a tracker Step 0 found, and the same request → a near-duplicate, as above.
+  Not there yet, but added on this session's own branch → already filed: do not propose it again. Otherwise the candidate stands.
+- **It compares words, so no item named proves nothing:** it missed two of seven reworded requests on 2026-12-29.
+- **`lists` empty, a tracker missing from it, the tool not listed, or a failed call** → the searches above are the check for that tracker. Note it for Step 6's report.
+
 **Facts about the project are harvested too** (0.242.0): access, a certificate, a licence, a tool, a decision or a lesson the
 session learned or the user corrected, and `docs/facts/` does not hold yet. Compare with `<remote>/<default>`'s copy too (`git show
 <remote>/<default>:docs/facts/MUST_KNOW.md`, and `MORE.md`): that is the one Step 4 changes. A correction held as a note
@@ -263,7 +272,7 @@ into a checkout.
 Present, in plain conversation:
 
 - the proposed session record, in outline; in full, each security finding Step 4 (a) would copy into it;
-- **each proposed tracker append, in full**, with the section it would land in, and *from `retro`* on each that came
+- **each proposed tracker append, in full**, with the section it would land in, its importance where that tracker uses marks (Step 4 (b)), and *from `retro`* on each that came
   from Step 1b. With several trackers, also which file: the one whose kind of item it is, as `AGENTS.md` or the files' own headers
   say;
 - **each proposed fact, in full**, which of the two files it goes into, and the entry it replaces, if any;
@@ -277,7 +286,8 @@ Present, in plain conversation:
 - **where it lands**, in one line: *"Step 6 commits these files, and only these, and pushes them to `<default>`"* —
   or to a `docs/session-<date>-<slug>` branch where Step 6 says so, pushed nowhere where there is no remote.
 
-Get confirmation. Where the runner picks among findings, the question has no *none* among several answers
+Get confirmation. **What you ask about stands in the same reply, before the question** (0.348.0): never *as shown above* for a text that was not shown. Check that it
+is there, and name each item in the question itself. Where the runner picks among findings, the question has no *none* among several answers
 (`write_for_the_reader` obligation 6). The tracker is usually the highest-blast-radius file in the project. **A finding the runner
 rejects is dropped — not softened and filed anyway.**
 

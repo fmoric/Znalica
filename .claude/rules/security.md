@@ -19,7 +19,7 @@ connection string that holds one. An invented or placeholder value is not one.
   environment variable, the project's secret store), and refer to it by name. Check that it is set, never its
   value. If no such place exists yet, say so and stop there; do not accept the value instead.
 - **Do not print or quote one you come across** in a file or a command's output: read only the part you need
-  (a host, a name).
+  (a host, a name); in a settings file, list the key names first.
 - **One already pasted:** do not repeat it; say once that it is in the conversation, and suggest rotating it.
 
 ## Before committing

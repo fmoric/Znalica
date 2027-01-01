@@ -16,6 +16,7 @@
 #     or on a name under a drive root that is not a folder, which PowerShell then searches for from the root;
 #   - cmd's dir /s on a drive root or such a name (dir C:\x.dll /s), and where /r on a drive root.
 #   - python - or node - with nothing feeding its standard input (0.250.0, Claude Code only): see Test-GuardWaiting.
+#   - a bash pipe after a run started through run_register.ps1, whose exit code it hides (0.334.0): see Test-GuardRegisterRun.
 # A cd earlier in the same command line counts (`cd / && find . -name x`). Everything else passes untouched, and
 # text that only mentions a search (echo "find / ...", a heredoc body, a commit message) is not a command.
 #
@@ -73,6 +74,8 @@ function New-GuardContext {
         Depth    = 0
         Unfed    = $false   # true: an interpreter that reads its program from standard input gets none
         Waiting  = ''
+        PipeRule = $false   # true: the line names run_register.ps1 and does not read a pipe's first exit code itself
+        Piped    = $false
     }
 }
 
@@ -548,6 +551,7 @@ function Complete-GuardCommand($St) {
 
 $GuardSubshellIn = [string][char]0 + 'subshell-in'
 $GuardSubshellOut = [string][char]0 + 'subshell-out'
+$GuardPipe = [string][char]0 + 'pipe'      # a | between two commands (0.334.0)
 
 function Add-GuardNested($St, [string]$Body) {
     # Commands inside $( ), backticks or ( ) run before the command around them, so they are queued now. They run in
@@ -748,7 +752,9 @@ function Get-GuardPosixCommands([string]$Text) {
         }
         if ($c -eq '|') {
             Complete-GuardCommand $st
-            if ($i + 1 -lt $n -and ($T[$i + 1] -eq '|' -or $T[$i + 1] -eq '&')) { $i += 2 } else { $i++ }
+            if ($i + 1 -lt $n -and $T[$i + 1] -eq '|') { $i += 2; continue }
+            $st.Cmds.Add([string[]]@($GuardPipe))
+            if ($i + 1 -lt $n -and $T[$i + 1] -eq '&') { $i += 2 } else { $i++ }
             continue
         }
         # what is left is < or >
@@ -1116,6 +1122,19 @@ function Invoke-GuardSimple($Ctx, [string[]]$W, [string]$Shell, [string]$Cwd) {
     return $Cwd
 }
 
+function Test-GuardRegisterRun([string[]]$W) {
+    # A run started through the packet's run register: powershell ... run_register.ps1 ... -Run "..." (or -RunFile). In bash
+    # a pipe after it returns the last command's exit code, so a run stopped at its budget (124) or one that never
+    # started (75) reads as passed (two projects, 2026-12-10 to -25). -List and -History have no such code to lose.
+    $shell = $false; $script = $false
+    foreach ($x in $W) {
+        if (-not $shell) { $shell = (@('powershell', 'pwsh') -ccontains (Get-GuardCommandName $x)); continue }
+        if (-not $script) { $script = $x -match '(^|[\\/])run_register\.ps1$'; continue }
+        if ($x -match '^-(Run|RunFile)$') { return $true }
+    }
+    return $false
+}
+
 function Invoke-GuardText($Ctx, [string]$Text, [string]$Shell, [string]$Cwd) {
     if ($Ctx.Depth -ge 6 -or [string]::IsNullOrWhiteSpace($Text)) { return $Cwd }
     $Ctx.Depth++
@@ -1124,7 +1143,12 @@ function Invoke-GuardText($Ctx, [string]$Text, [string]$Shell, [string]$Cwd) {
         elseif ($Shell -eq 'cmd') { $cmds = Get-GuardCmdCommands $Text }
         else { $cmds = Get-GuardPosixCommands $Text }
         $saved = [System.Collections.Generic.Stack[object]]::new()
+        $before = $null   # the command a pipe reads from; a subshell or a { } group counts as its last command
         foreach ($w in $cmds) {
+            if ($Shell -eq 'posix') {
+                if ($w[0] -ceq $GuardPipe) { if ($Ctx.PipeRule -and (Test-GuardRegisterRun $before)) { $Ctx.Piped = $true }; continue }
+                if ($Ctx.PipeRule -and -not ($w.Count -eq 1 -and ($w[0] -ceq '}' -or $w[0][0] -eq [char]0))) { $before = $w }
+            }
             if ($Shell -eq 'posix' -and -not $Ctx.Unfed -and $PlainWords.ContainsKey($w[0])) { continue }
             if ($w.Count -eq 1 -and $w[0] -ceq $GuardSubshellIn) { $saved.Push($Cwd); continue }
             if ($w.Count -eq 1 -and $w[0] -ceq $GuardSubshellOut) { if ($saved.Count -gt 0) { $Cwd = $saved.Pop() }; continue }
@@ -1200,6 +1224,12 @@ function Format-GuardWaitingReason([string]$What) {
         "($What <<'EOF' ... EOF), a pipe, or a saved script file. /dev/null is no program.")
 }
 
+function Format-GuardPipeReason {
+    return ('Blocked by the search guard: a pipe after run_register.ps1. In bash the command then returns the exit code of ' +
+        'the last program in the pipe, so a run stopped at its budget (124), never started (75) or failed looks passed. Run it ' +
+        'without the pipe. For less output, send it to a file (> <log> 2>&1) and read that file with a second command.')
+}
+
 function Format-GuardAnswer([bool]$Copilot, [string]$Decision, [string]$Reason) {
     if ($Copilot) {
         return (ConvertTo-Json -Compress -InputObject ([ordered]@{ permissionDecision = $Decision; permissionDecisionReason = $Reason }))
@@ -1218,12 +1248,15 @@ function Invoke-SearchGuard([string]$Raw) {
     if (-not $unfed -and -not $SearchNames.IsMatch($p.Command)) { return '' }
     $ctx = New-GuardContext
     $ctx.Unfed = $unfed
+    # Copilot's `shell` tool is read both ways, and in PowerShell a pipe keeps the exit code: only a sure bash line is judged.
+    $ctx.PipeRule = -not ($p.Copilot -and $p.Shells.Count -gt 1) -and $p.Command -match 'run_register\.ps1' -and $p.Command -cnotmatch 'pipefail|PIPESTATUS'
     if ($p.Cwd -match '^/') { $cwd = ConvertTo-PosixGuardPath $p.Cwd $null $ctx }
     else { $cwd = ConvertTo-WindowsGuardPath $p.Cwd $null $ctx }
     foreach ($shell in $p.Shells) { $null = Invoke-GuardText $ctx $p.Command $shell $cwd }
     $reasons = @()
     if ($ctx.Findings.Count -gt 0) { $reasons += Format-GuardReason $ctx.Findings }
     if ($ctx.Waiting) { $reasons += Format-GuardWaitingReason $ctx.Waiting }
+    if ($ctx.Piped) { $reasons += Format-GuardPipeReason }
     if ($reasons.Count -eq 0) { return '' }
     return (Format-GuardAnswer $p.Copilot 'deny' ($reasons -join ' '))
 }

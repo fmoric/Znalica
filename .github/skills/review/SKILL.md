@@ -31,7 +31,7 @@ command, and stop or ask: do not grade it, and do not hand it to a reviewer.
 Apply the same standard as the packet's **code-reviewer** agent. **First, a spec pass of its own** — is
 anything asked for missing, anything beyond the ask (judged against the spec's *Out of scope* list where it
 has one), anything doing the wrong thing; where the spec is
-silent, say what you could not judge. **Where Reasonwright is installed (its `check_rules` tool is listed)** and the
+silent, say what you could not judge. A tracker item the change ticks is done in every part it names, or stays open (0.347.0). **Where Reasonwright is installed (its `check_rules` tool is listed)** and the
 spec has two or more conditions, limits or exceptions that must hold together (one, where the project has a
 `reasonwright-rules.json`, which the call then gets as `rules_file`), call `check_rules` on them in this
 pass, before the code checks: a clash between them is a finding about the spec, since no code satisfies both. A fix
@@ -104,7 +104,8 @@ For each finding:
 
 Report nothing you can't point to in the diff, except an unguarded writer (**Writers**) and under **Pre-existing**: a problem that was there before
 this change (the existing bypass a new call copies) goes there, apart from the severities, and never makes the verdict
-needs-fixes. If you find nothing at a severity, say so. Give one outcome line
+needs-fixes. A finding that says the program does something wrong, pre-existing ones above all, names the user action (in a library, the call) that
+reaches it, or says that none was found and where you looked (0.347.0). If you find nothing at a severity, say so. Give one outcome line
 per check above: *checked, nothing*, *finding N*, or *not checked: <why>*. End with a one-line verdict, **pass** /
 **needs-fixes**, that says what it covered (*"pass — 5 files, read whole"*): a bare verdict reads the same over
 forty files or none.

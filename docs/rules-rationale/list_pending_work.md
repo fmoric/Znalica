@@ -91,7 +91,8 @@ decide:
   `answer-before-you-ask` skill's ❌ in *A fix you hand the user*); and `/shutdown` run after the user says
   *"that's it for today"*.
 - **Also allow:** a quick status answer listing an item as pending with its blocker marked unverified, which
-  keeps that answer's one-lookup limit.
+  keeps that answer's one-lookup limit. Since 0.353.0 it is written as *waits on X, not checked*: the rule had not said that the
+  answer must show it (issue #820: two sessions on 2026-12-30 called work waiting without looking).
 
 **Extended at 0.220.0: a blocker handed to the user is re-checked when the session changes.** BE-terna Retail
 (`developer/al-bc`, delivered 0.213.4), 2026-12-03, relayed by the coordinator session: the user had asked for a
@@ -105,3 +106,18 @@ the re-delivery. The section must decide:
 - **Allow:** a check after the reload whose guard stops as stale, with the new session named as the user's step.
 - **Still forbid:** starting a re-delivery the user did not ask for (an update alone is not a request), or starting
   one while `/check-updates`' tool block still holds.
+
+**Extended at 0.354.0: with a standing word, the next action is started, not asked.** BE-terna Retail, 2026-12-30: its `AGENTS.md` says that ready work starts
+without asking, which `work_while_waiting` allows, while this rule said to recommend the next action as a question. The user decided there that the standing word
+wins, and wrote it into that project's file. The rule now says it for every project. The section must decide:
+- **Require:** with a standing word, the next ready item that needs no decision is started and the instruction named.
+- **Require:** without one, the next action is asked with the question tool.
+- **Forbid:** a merge or a push started on the standing word alone, or a tracker listing read as one.
+
+**Extended at 0.356.0: what a waiting item waits for is looked up** (issue #820). The issue asked for a script. Counted on 2026-12-30 in ten to-do lists with 483 open items: two
+waited for a pull request by its number, and both had been merged for more than a month. So few cases do not carry a script; one `gh` command does, in
+`/housekeeping` (the whole list), `/initialize` (the items it lists) and the skill. Znalica had reported the same fault: a pull request called not merged for over a month after its merge.
+The issue also reported a project summed up as *mostly waiting for dates*, where the dates were measurements and its owner had decided that measurements hold back no work. The section must decide:
+- **Forbid:** an item listed as waiting for a pull request that the forge shows as merged.
+- **Forbid:** a project called waiting because its measurements have dates, while something can be built.
+- **Allow:** a measurement listed with its date, below the work that is ready.

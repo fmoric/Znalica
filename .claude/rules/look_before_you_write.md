@@ -28,7 +28,7 @@ a folder name in an up-and-back-down path included; prefer the path relative to 
 
 Before writing a function, helper, or block, **search the codebase for it.** It exists → call it; half exists → extend
 it; write a new one only when you looked and it is absent. **A document for the user counts too:** find the project's document template,
-converter or header convention and write through it.
+converter or header convention and write through it. **A new tracker item too:** search the tracker first.
 
 **Search your own change too:** the likeliest near-copy is your own, so re-read what this change already added.
 

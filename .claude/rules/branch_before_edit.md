@@ -28,7 +28,7 @@ home (ticket material, client files) needs no branch, because an ordinary commit
 **The trigger is the effect, not the tool name:** *"does this call write, create, replace, rename or delete a file on
 disk?"* Check before the **first** such call: built-in edit/write tools, shell commands (`mv`, `cp`, `sed -i`, `>`,
 `tee`, `touch`), and **an MCP server's write tools**, a code-navigation server's editing tools included (symbol
-replace/insert, memory writes).
+replace/insert, memory writes); one that writes into another checkout than yours: use Edit/Write.
 
 Read-only calls never trigger it: reads, searches, symbol lookups, `git status`, `--help`. **If you are
 unsure whether a tool writes, read its description before calling it, not after.**

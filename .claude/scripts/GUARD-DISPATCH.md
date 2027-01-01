@@ -8,6 +8,8 @@ guard, the shell-write guard, then the git guard. A guard that is not there is s
 three guards that cost 6.8 s of processor time per command on PowerShell 7, against 2.8 s for one start (measured
 2026-12-14 on a 20-core PC).
 
+**A project with `GUARD-SERVER.md` beside this file** has another entry: a program that stays open runs the same guards, from this script's table.
+
 ## What it answers
 
 - **The strongest answer wins:** deny, then ask, then no answer. When two guards answer at the same level, the first

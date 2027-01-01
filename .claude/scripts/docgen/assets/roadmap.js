@@ -54,11 +54,24 @@
     while (up && !byId[up].container) { up = byId[up].parent; }
     return up || null;
   }
+  // As roadmap.py, ordered(): by the marks.
+  var RANK = { high: 0, medium: 1, low: 3 };
+  function byMark(a, b) {
+    function key(it) { return [it.importance ? RANK[it.importance] : 2, it.due || "9999", it.blocks ? 0 : 1, items.indexOf(it)]; }
+    var x = key(a), y = key(b);
+    for (var i = 0; i < x.length; i++) { if (x[i] !== y[i]) { return x[i] < y[i] ? -1 : 1; } }
+    return 0;
+  }
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  var now = new Date(), today = now.getFullYear() + "-" + two(now.getMonth() + 1) + "-" + two(now.getDate());
   function ended(it) { return it.state === "done" || it.state === "rejected" || it.state === "superseded"; }
   function card(it) {
     var c = h("div", { "class": "card", style: colour(it.state) }, h("div", { "class": "id" }, it.id), h("div", { "class": "st" }, it.state), h("h4", {}, it.title));
     if (it.parent && !byId[it.parent].container) { c.appendChild(h("p", {}, "Part of " + it.parent)); }
     if (it.requires) { c.appendChild(h("p", {}, "Needs " + it.requires.join(", "))); }
+    if (it.importance) { c.appendChild(h("p", it.importance === "high" ? { "class": "strong" } : {}, "Importance " + it.importance)); }
+    if (it.due) { c.appendChild(h("p", it.due < today ? { "class": "late" } : {}, "Due " + it.due + (it.due < today ? ", passed" : ""))); }
+    if (it.blocks) { c.appendChild(h("p", {}, "Blocks: " + it.blocks)); }
     if (it.target) { c.appendChild(h("p", {}, "Target " + it.target)); }
     if (it.note) { c.appendChild(h("p", {}, it.note)); }
     c.appendChild(h("p", {}, source(it.source)));
@@ -68,7 +81,7 @@
     var own = counted.filter(function (it) { return theme(it) === id; });
     if (id === null && !own.length) { return; }
     var track = h("div", { "class": "track" }), none = h("p", { "class": "sub" }, "No item in the states shown.");
-    var made = own.filter(function (it) { return !ended(it); }).concat(own.filter(ended)).map(card);
+    var made = own.filter(function (it) { return !ended(it); }).sort(byMark).concat(own.filter(ended)).map(card);
     made.forEach(function (c) { track.appendChild(c.el); cards.push(c); });
     lanes.push({ cards: made, none: none });
     document.getElementById("lanes").appendChild(h("section", { "class": "lane" }, h("h3", {}, title), sub ? h("p", { "class": "sub" }, sub) : null, track, none));

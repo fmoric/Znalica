@@ -10,12 +10,13 @@ paths:
 When a rule violation is identified — by the user or self-detected — **stop the current task**. Do not
 acknowledge and continue. A user's *"why didn't you…?"* or *"why do you not…?"* about work no rule and no word of theirs kept
 from you identifies one: run the protocol
-before you answer or do it. A decline a rule required is answered with that rule.
+before you answer or do it. Any other mid-task complaint: change course first; then, if a rule
+was broken, the protocol (`focus_mode`).
+A decline a rule required is answered with that rule.
 
 ## Protocol
 
-1. **Stop** the original task. Before you report the violation, look for others of yours in the same work, and report all you confirm in one
-   message.
+1. **Stop.** Before you report, look for others of yours in the same work; report all you confirm in one message.
 2. **Root-cause analysis**, for each one (`write_for_the_reader` §1: what failed, why, and the fix), and when the gate should have fired.
 3. **Propose the fix** — a new rule, an updated rule, or a durable note in the project's docs. Be specific.
 4. **Implement the fix.** New work → get user confirmation first. The fix *is* the task in progress →
